@@ -1,9 +1,8 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Core.Runtime.ServiceLocator
+namespace Core.ServiceLocator
 {
     public abstract class ServiceContext : MonoBehaviour
     {

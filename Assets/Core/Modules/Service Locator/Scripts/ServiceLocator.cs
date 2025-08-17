@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace Core.Runtime.ServiceLocator
+namespace Core.ServiceLocator
 {
     [DefaultExecutionOrder(-1505)]
     public class ServiceLocator : MonoBehaviour

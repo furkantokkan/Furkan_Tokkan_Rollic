@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 6975e28fadc1c41239da0745f5287a27
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 325392
+  packageName: The Ultimate Advanced Tutorial
+  packageVersion: 1.0.0
+  assetPath: Assets/PracticAPI/AdvancedGame/Core/Scripts/Helpers/Pools/IPrefabsPool.cs
+  uploadId: 776352

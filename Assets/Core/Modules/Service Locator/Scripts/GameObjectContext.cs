@@ -1,10 +1,7 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
-namespace Core.Runtime.ServiceLocator
+namespace Core.ServiceLocator
 {
-    [DefaultExecutionOrder(-1502)]
     public class GameObjectContext : ServiceContext
     {
         private void Awake()

@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: b3befb1cbecc5114fbbebd2b863520a3
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 325392
+  packageName: The Ultimate Advanced Tutorial
+  packageVersion: 1.0.0
+  assetPath: Assets/PracticAPI/AdvancedGame/Core/Scripts/Helpers/Pools/IPool.cs
+  uploadId: 776352

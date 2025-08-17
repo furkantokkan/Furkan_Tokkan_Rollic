@@ -1,0 +1,16 @@
+{
+    "name": "Core.Runtime.Utilities",
+    "rootNamespace": "",
+    "references": [
+        "GUID:ab3413b5b4ac99e4ca9e63ede8e3ac5a"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

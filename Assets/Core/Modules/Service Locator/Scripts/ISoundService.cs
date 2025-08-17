@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Core.Runtime.ServiceLocator
+namespace Core.ServiceLocator
 {
     public interface ISoundService
     {
