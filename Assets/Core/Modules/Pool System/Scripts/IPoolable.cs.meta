@@ -9,10 +9,3 @@ MonoImporter:
   userData: 
   assetBundleName: 
   assetBundleVariant: 
-AssetOrigin:
-  serializedVersion: 1
-  productId: 325392
-  packageName: The Ultimate Advanced Tutorial
-  packageVersion: 1.0.0
-  assetPath: Assets/PracticAPI/AdvancedGame/Core/Scripts/Helpers/Pools/IPoolable.cs
-  uploadId: 776352
