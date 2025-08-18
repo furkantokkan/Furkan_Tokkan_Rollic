@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f63f9485fc5c0974ba505c7dcf702c83, type: 3}
+  m_Name: TileData
+  m_EditorClassIdentifier: 
+  tilePrefab: {fileID: 7515208067947245059, guid: 40237703583e4f54aa1d3c84594b99a4,
+    type: 3}
+  cornerPrefab: {fileID: 4874596606765050962, guid: 64fb3f466a95fb54f999f9d9ad77bd00,
+    type: 3}
+  cellSize: {x: 0.92756, y: 0.92756, z: 0.92756}
+  cornerOffsetUnit: 1
+  cornerYOffset: 0.5
+  cornerWorldScale: {x: 0.029357273, y: 0.10787523, z: 0.46378}
