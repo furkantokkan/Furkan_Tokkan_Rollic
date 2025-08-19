@@ -11,8 +11,8 @@ namespace Core.ServiceLocator
         private static ServiceLocator _instance;
 
         private ProjectContext projectContext;
-        private Dictionary<Scene, SceneContext> sceneContexts = new Dictionary<Scene, SceneContext>();
-        private Dictionary<GameObject, GameObjectContext> gameObjectContexts = new Dictionary<GameObject, GameObjectContext>();
+        private readonly Dictionary<Scene, SceneContext> sceneContexts = new Dictionary<Scene, SceneContext>();
+        private readonly Dictionary<GameObject, GameObjectContext> gameObjectContexts = new Dictionary<GameObject, GameObjectContext>();
 
         public static ServiceLocator Instance
         {
@@ -22,14 +22,9 @@ namespace Core.ServiceLocator
                 {
                     _instance = new GameObject("Service Locator", typeof(ServiceLocator)).GetComponent<ServiceLocator>();
                 }
-
                 return _instance;
             }
-
-            private set
-            {
-                _instance = value;
-            }
+            private set { _instance = value; }
         }
 
         private void Awake()
@@ -99,10 +94,9 @@ namespace Core.ServiceLocator
         {
             if (projectContext == null)
             {
-                GameObject newProjectContextObj = new GameObject("Project context", typeof(ProjectContext));
+                var newProjectContextObj = new GameObject("Project context", typeof(ProjectContext));
                 projectContext = newProjectContextObj.GetComponent<ProjectContext>();
             }
-
             RegisterServiceToContext(type, serviceInstance, projectContext);
         }
 
@@ -132,7 +126,6 @@ namespace Core.ServiceLocator
             {
                 matchingContext = obj.AddComponent<GameObjectContext>();
             }
-
             RegisterServiceToContext(type, serviceInstance, matchingContext);
         }
 
@@ -143,15 +136,14 @@ namespace Core.ServiceLocator
                 Debug.LogWarning("Service context wasn't assigned when getting a service!");
                 return default;
             }
-            serviceContext.services.TryGetValue(typeof(T), out object serviceObject);
 
+            serviceContext.services.TryGetValue(typeof(T), out object serviceObject);
             return (T)serviceObject;
         }
 
         public bool TryGetServiceFromContext<T>(ServiceContext serviceContext, out T service)
         {
             service = GetServiceFromContext<T>(serviceContext);
-
             return service != null;
         }
 
@@ -161,20 +153,15 @@ namespace Core.ServiceLocator
 
             if (TryGetGameObjectContext(callerObject, out GameObjectContext gameObjectContext) &&
                 TryGetServiceFromContext(gameObjectContext, out resultObject))
-            {
                 return resultObject;
-            }
 
             if (sceneContexts.TryGetValue(callerObject.scene, out SceneContext sceneContext) &&
                 TryGetServiceFromContext(sceneContext, out resultObject))
-            {
                 return resultObject;
-            }
 
-            if (TryGetServiceFromContext(projectContext, out resultObject))
-            {
+            if (projectContext != null &&
+                TryGetServiceFromContext(projectContext, out resultObject))
                 return resultObject;
-            }
 
             return default;
         }
@@ -188,18 +175,14 @@ namespace Core.ServiceLocator
         private bool TryGetGameObjectContext(GameObject callerObject, out GameObjectContext gameObjectContext)
         {
             if (gameObjectContexts.TryGetValue(callerObject, out gameObjectContext))
-            {
                 return true;
-            }
 
             Transform currentParent = callerObject.transform.parent;
-
             while (currentParent != null)
             {
                 if (gameObjectContexts.TryGetValue(currentParent.gameObject, out gameObjectContext))
-                {
                     return true;
-                }
+
                 currentParent = currentParent.parent;
             }
 

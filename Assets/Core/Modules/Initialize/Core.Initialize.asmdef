@@ -2,7 +2,8 @@
     "name": "Core.Initialize",
     "rootNamespace": "",
     "references": [
-        "GUID:ab3413b5b4ac99e4ca9e63ede8e3ac5a"
+        "GUID:ab3413b5b4ac99e4ca9e63ede8e3ac5a",
+        "GUID:74958a280725cdc4fa6a77658fd33523"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

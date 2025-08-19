@@ -11,10 +11,9 @@ namespace Game.Runtime.Level
         [SerializeField] private LevelDatabase levelDatabase;
         [SerializeField] private TileData tileData;
 
-        [Header("Grid Settings")]
-        [SerializeField] private Grid grid;
-        [SerializeField] private int mapWidth = 10;
-        [SerializeField] private int mapHeight = 10;
+        [Header("Debug Grid Settings")]
+        [SerializeField] private int debugMapWidth = 8;
+        [SerializeField] private int debugMapHeight = 8;
 
         [Header("Spawn Heights")]
         [SerializeField] private float characterHeight = 0.2f;
@@ -28,30 +27,35 @@ namespace Game.Runtime.Level
         private readonly Dictionary<GridType, GridObject> gridObjectLookup = new Dictionary<GridType, GridObject>();
 
         private GridType[,] gridMap;
+        private int mapWidth;
+        private int mapHeight;
+
         private readonly List<Transform> spawnedGroundTiles = new List<Transform>();
         private readonly List<GameObject> spawnedObjects = new List<GameObject>();
         private readonly List<Transform> spawnedCorners = new List<Transform>();
         private readonly Dictionary<Vector2Int, Transform> groundByCell = new Dictionary<Vector2Int, Transform>();
 
+        private bool isInitialized;
+
         [Button("Generate Full Level"), PropertyOrder(-1)]
         private void GenerateFullLevel()
         {
-            InitializeSystem();
-            GenerateFullMap(mapWidth, mapHeight);
+            EnsureInitialized();
+            GenerateFullMap(debugMapWidth, debugMapHeight);
         }
 
         [Button("Generate Random Level (Empty+Colors)"), PropertyOrder(-1)]
         private void GenerateRandomLevel()
         {
-            InitializeSystem();
-            GenerateRandomMap(mapWidth, mapHeight, 0.30f, true);
+            EnsureInitialized();
+            GenerateRandomMap(debugMapWidth, debugMapHeight, 0.30f, true);
         }
 
         [Button("Generate All Random (Empty+Tile+Colors)"), PropertyOrder(-1)]
         private void GenerateAllRandomLevel()
         {
-            InitializeSystem();
-            GenerateAllRandomMap(mapWidth, mapHeight);
+            EnsureInitialized();
+            GenerateAllRandomMap(debugMapWidth, debugMapHeight);
         }
 
         [Button("Clear All"), PropertyOrder(-1)]
@@ -72,9 +76,11 @@ namespace Game.Runtime.Level
             gridMap = null;
         }
 
-        private void Awake()
+        private void EnsureInitialized()
         {
-            if (grid == null) grid = GetComponent<Grid>();
+            if (isInitialized) return;
+            InitializeSystem();
+            isInitialized = true;
         }
 
         private void InitializeSystem()
@@ -109,6 +115,8 @@ namespace Game.Runtime.Level
 
         public void GenerateTileMap(GridType[,] map)
         {
+            EnsureInitialized();
+
             ClearExisting();
 
             gridMap = map;
@@ -117,20 +125,20 @@ namespace Game.Runtime.Level
 
             for (int x = 0; x < mapWidth; x++)
             {
-                for (int z = 0; z < mapHeight; z++)
+                for (int y = 0; y < mapHeight; y++)
                 {
-                    var t = gridMap[x, z];
-                    var pos = GetWorldPosition(x, z);
+                    var t = gridMap[x, y];
+                    var pos = GetWorldPosition(x, y);
 
                     if (t == GridType.Tile)
                     {
                         var tileT = SpawnGroundTile(pos);
-                        groundByCell[new Vector2Int(x, z)] = tileT;
+                        groundByCell[new Vector2Int(x, y)] = tileT;
                     }
                     else if (validCharacterTypes.Contains(t))
                     {
                         var tileT = SpawnGroundTile(pos);
-                        groundByCell[new Vector2Int(x, z)] = tileT;
+                        groundByCell[new Vector2Int(x, y)] = tileT;
                         SpawnCharacter(t, pos);
                     }
                 }
@@ -144,15 +152,15 @@ namespace Game.Runtime.Level
             if (cornerPool == null) return;
 
             for (int x = 0; x < mapWidth; x++)
-            for (int z = 0; z < mapHeight; z++)
+            for (int y = 0; y < mapHeight; y++)
             {
-                if (!IsOccupied(x, z)) continue;
-                if (!groundByCell.TryGetValue(new Vector2Int(x, z), out var parent)) continue;
+                if (!IsOccupied(x, y)) continue;
+                if (!groundByCell.TryGetValue(new Vector2Int(x, y), out var parent)) continue;
 
-                TrySpawnSide(x, z, -1, 0, parent);
-                TrySpawnSide(x, z,  1, 0, parent);
-                TrySpawnSide(x, z,  0, 1, parent);
-                TrySpawnSide(x, z,  0,-1, parent);
+                TrySpawnSide(x, y, -1, 0, parent);
+                TrySpawnSide(x, y,  1, 0, parent);
+                TrySpawnSide(x, y,  0, 1, parent);
+                TrySpawnSide(x, y,  0,-1, parent);
             }
         }
 
@@ -165,11 +173,11 @@ namespace Game.Runtime.Level
             t.localScale = new Vector3(sx, sy, sz);
         }
 
-        private void TrySpawnSide(int x, int z, int dx, int dz, Transform parent)
+        private void TrySpawnSide(int x, int y, int dx, int dy, Transform parent)
         {
             int nx = x + dx;
-            int nz = z + dz;
-            bool neighborEmpty = !IsValidGridPosition(nx, nz) || gridMap[nx, nz] == GridType.Empty;
+            int ny = y + dy;
+            bool neighborEmpty = !IsValidGridPosition(nx, ny) || gridMap[nx, ny] == GridType.Empty;
             if (!neighborEmpty) return;
 
             var t = cornerPool.Rent();
@@ -178,12 +186,13 @@ namespace Game.Runtime.Level
             t.SetParent(parent, false);
             SetWorldScale(t, tileData.CornerWorldScale);
 
-            Vector3 n = new Vector3(dx, 0f, dz);
-            Vector3 tangent = new Vector3(-dz, 0f, dx);
+            Vector3 n = new Vector3(dx, 0f, dy);
+            Vector3 tangent = new Vector3(-dy, 0f, dx);
 
-            t.localPosition = new Vector3(n.x * tileData.CornerOffsetUnit,
-                                          tileData.CornerYOffset,
-                                          n.z * tileData.CornerOffsetUnit);
+            t.localPosition = new Vector3(
+                n.x * tileData.CornerOffsetUnit,
+                tileData.CornerYOffset,
+                n.z * tileData.CornerOffsetUnit);
 
             float yaw = Mathf.Atan2(tangent.x, tangent.z) * Mathf.Rad2Deg;
             t.localRotation = Quaternion.Euler(0f, yaw, 0f);
@@ -225,21 +234,22 @@ namespace Game.Runtime.Level
                 g.Despawn(obj);
         }
 
-        private Vector3 GetWorldPosition(int x, int z)
+        private Vector3 GetWorldPosition(int x, int y)
         {
             var cs = tileData != null ? tileData.CellSize : Vector3.one;
-            return new Vector3(x * cs.x, 0f, z * cs.z);
+            var local = new Vector3(x * cs.x, 0f, y * cs.z);
+            return transform.TransformPoint(local);
         }
 
-        private bool IsValidGridPosition(int x, int z)
+        private bool IsValidGridPosition(int x, int y)
         {
-            return x >= 0 && x < mapWidth && z >= 0 && z < mapHeight;
+            return x >= 0 && x < mapWidth && y >= 0 && y < mapHeight;
         }
 
-        private bool IsOccupied(int x, int z)
+        private bool IsOccupied(int x, int y)
         {
-            if (!IsValidGridPosition(x, z)) return false;
-            var t = gridMap[x, z];
+            if (!IsValidGridPosition(x, y)) return false;
+            var t = gridMap[x, y];
             return t == GridType.Tile || validCharacterTypes.Contains(t);
         }
 
@@ -280,8 +290,8 @@ namespace Game.Runtime.Level
             if (types.Count == 0) return;
 
             for (int x = 0; x < width; x++)
-                for (int z = 0; z < height; z++)
-                    map[x, z] = types[(x + z) % types.Count];
+                for (int y = 0; y < height; y++)
+                    map[x, y] = types[(x + y) % types.Count];
 
             GenerateTileMap(map);
         }
@@ -291,8 +301,8 @@ namespace Game.Runtime.Level
             var map = new GridType[width, height];
 
             for (int x = 0; x < width; x++)
-                for (int z = 0; z < height; z++)
-                    map[x, z] = GridType.Empty;
+                for (int y = 0; y < height; y++)
+                    map[x, y] = GridType.Empty;
 
             var types = GetAvailableTypes();
             if (types.Count == 0) { GenerateTileMap(map); return; }
@@ -302,8 +312,8 @@ namespace Game.Runtime.Level
 
             var positions = new List<Vector2Int>(total);
             for (int x = 0; x < width; x++)
-                for (int z = 0; z < height; z++)
-                    positions.Add(new Vector2Int(x, z));
+                for (int y = 0; y < height; y++)
+                    positions.Add(new Vector2Int(x, y));
 
             if (doShuffle) ShuffleList(positions);
 
@@ -323,12 +333,12 @@ namespace Game.Runtime.Level
             var rng = new System.Random();
 
             for (int x = 0; x < width; x++)
-            for (int z = 0; z < height; z++)
+            for (int y = 0; y < height; y++)
             {
                 int choice = rng.Next(0, 3);
-                if (choice == 0) map[x, z] = GridType.Empty;
-                else if (choice == 1) map[x, z] = GridType.Tile;
-                else map[x, z] = types.Count > 0 ? types[rng.Next(types.Count)] : GridType.Empty;
+                if (choice == 0) map[x, y] = GridType.Empty;
+                else if (choice == 1) map[x, y] = GridType.Tile;
+                else map[x, y] = types.Count > 0 ? types[rng.Next(types.Count)] : GridType.Empty;
             }
 
             GenerateTileMap(map);
@@ -353,6 +363,48 @@ namespace Game.Runtime.Level
                 list[i] = list[r];
                 list[r] = tmp;
             }
+        }
+
+        public Vector2Int WorldToCell(Vector3 worldPos)
+        {
+            var local = transform.InverseTransformPoint(worldPos);
+            float sx = tileData != null ? tileData.CellSize.x : 1f;
+            float sz = tileData != null ? tileData.CellSize.z : 1f;
+            int x = Mathf.RoundToInt(local.x / sx);
+            int y = Mathf.RoundToInt(local.z / sz);
+            return new Vector2Int(x, y);
+        }
+
+        public Vector3 CellToWorldCenter(Vector2Int cell)
+        {
+            return GetWorldPosition(cell.x, cell.y);
+        }
+
+        public Vector2 CellSizeXZ => new Vector2(tileData != null ? tileData.CellSize.x : 1f,
+                                                tileData != null ? tileData.CellSize.z : 1f);
+
+        public GridType[,] BuildGridFromLevelData(LevelData data, out int w, out int h)
+        {
+            w = Mathf.Max(1, data.Width);
+            h = Mathf.Max(1, data.Height);
+
+            var map = new GridType[w, h];
+            for (int x = 0; x < w; x++)
+                for (int y = 0; y < h; y++)
+                    map[x, y] = GridType.Empty;
+
+            var infos = data.GeneratorInformation;
+            for (int i = 0; i < infos.Length; i++)
+            {
+                int gx = infos[i].GridPosition.X;
+                int gy = infos[i].GridPosition.Y;
+                if (gx >= 0 && gy >= 0 && gx < w && gy < h)
+                    map[gx, gy] = infos[i].GridType;
+                else
+                    Debug.LogWarning($"GridPosition ({gx},{gy}) is out of bounds [{w}x{h}] in {data.name}");
+            }
+
+            return map;
         }
 
         private void OnDestroy()

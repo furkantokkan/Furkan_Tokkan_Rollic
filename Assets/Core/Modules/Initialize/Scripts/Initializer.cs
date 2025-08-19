@@ -1,11 +1,12 @@
 using Core.Extensions;
+using Core.Runtime.Utilities;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
 namespace Core.Initialize
 {
     [DefaultExecutionOrder(-999)]
-    public class Initializer : MonoBehaviour
+    public class Initializer : MonoSingleton<Initializer>
     {
         [SerializeField] EventSystem eventSystem;
 

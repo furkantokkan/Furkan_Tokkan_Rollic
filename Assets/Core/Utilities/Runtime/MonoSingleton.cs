@@ -50,6 +50,7 @@ namespace Core.Runtime.Utilities
             {
                 Debug.LogError("Another instance of " + GetType() + " is already exist! Destroying self...", gameObject);
                 Debug.LogError("Another instance", m_Instance.gameObject);
+                Destroy(gameObject);
                 enabled = false;
                 return;
             }

@@ -12,3 +12,78 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f02f127195429a946b20aa3b7d6d331f, type: 3}
   m_Name: Level Data
   m_EditorClassIdentifier: 
+  width: 8
+  height: 8
+  generatorInformation:
+  - gridType: 1
+    gridPosition:
+      x: 2
+      y: 2
+    characterStatusType: 0
+  - gridType: 1
+    gridPosition:
+      x: 5
+      y: 2
+    characterStatusType: 0
+  - gridType: 1
+    gridPosition:
+      x: 2
+      y: 3
+    characterStatusType: 0
+  - gridType: 1
+    gridPosition:
+      x: 5
+      y: 3
+    characterStatusType: 0
+  - gridType: 1
+    gridPosition:
+      x: 2
+      y: 4
+    characterStatusType: 0
+  - gridType: 1
+    gridPosition:
+      x: 5
+      y: 4
+    characterStatusType: 0
+  - gridType: 1
+    gridPosition:
+      x: 2
+      y: 5
+    characterStatusType: 0
+  - gridType: 1
+    gridPosition:
+      x: 4
+      y: 5
+    characterStatusType: 0
+  - gridType: 1
+    gridPosition:
+      x: 5
+      y: 5
+    characterStatusType: 0
+
+  # colored characters inside the 4x4 patch (they also spawn a ground tile)
+  - gridType: 10   # Red
+    gridPosition:
+      x: 3
+      y: 3
+    characterStatusType: 0
+  - gridType: 11   # Green
+    gridPosition:
+      x: 4
+      y: 3
+    characterStatusType: 0
+  - gridType: 13   # Blue
+    gridPosition:
+      x: 3
+      y: 4
+    characterStatusType: 0
+  - gridType: 14   # Yellow
+    gridPosition:
+      x: 4
+      y: 4
+    characterStatusType: 0
+  - gridType: 12   # Pink
+    gridPosition:
+      x: 3
+      y: 5
+    characterStatusType: 0

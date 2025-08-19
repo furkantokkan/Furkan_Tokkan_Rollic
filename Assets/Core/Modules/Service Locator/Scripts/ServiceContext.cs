@@ -11,22 +11,27 @@ namespace Core.ServiceLocator
 
         protected void RegisterServices(ServiceContext context)
         {
-            ServiceLocator serviceLocator = ServiceLocator.Instance;
+            var locator = ServiceLocator.Instance;
 
-            foreach (Component service in servicesToRegister)
+            foreach (var comp in servicesToRegister)
             {
-                Type serviceType = service.GetType();
-                Type serviceInterface = serviceType.GetInterfaces()[0];
+                if (comp == null) continue;
 
-                if (serviceInterface != null)
+                var type = comp.GetType();
+
+                var types = new HashSet<Type>();
+                foreach (var itf in type.GetInterfaces())
+                    types.Add(itf);
+
+                types.Add(type);
+
+                foreach (var t in types)
                 {
-                    serviceLocator.RegisterServiceToContext(serviceInterface, service, context);
-                }
-                else
-                {
-                    serviceLocator.RegisterServiceToContext(serviceType, service, context);
+                    if (!context.services.ContainsKey(t))
+                        locator.RegisterServiceToContext(t, comp, context);
                 }
             }
         }
+
     }
 }

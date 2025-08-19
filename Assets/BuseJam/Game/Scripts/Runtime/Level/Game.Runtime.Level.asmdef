@@ -3,7 +3,9 @@
     "rootNamespace": "Game.Runtime.Level",
     "references": [
         "GUID:d13bd396e5277714d8ac94cc84bd3ccc",
-        "GUID:560b04d1a97f54a4e82edc0cbbb69285"
+        "GUID:560b04d1a97f54a4e82edc0cbbb69285",
+        "GUID:74958a280725cdc4fa6a77658fd33523",
+        "GUID:ef6079ea044d2b847b1ecf6a41bece73"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
