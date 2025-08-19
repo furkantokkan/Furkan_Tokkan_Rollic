@@ -29,17 +29,5 @@ namespace Core.Runtime.ColorAtlas
         public int GetToneIndex() => (int)tone;
         public bool SameBaseColor(AtlasColor other) => baseColor == other.baseColor;
         public override string ToString() => $"{baseColor}_{tone}";
-        
-        public static AtlasColor RedBright => new AtlasColor(BaseColor.Red, ColorTone.Bright);
-        public static AtlasColor BlueMedium => new AtlasColor(BaseColor.Blue, ColorTone.Medium);
-        public static AtlasColor GreenVibrant => new AtlasColor(BaseColor.Green, ColorTone.Vibrant);
-        public static AtlasColor Red => new AtlasColor(BaseColor.Red, ColorTone.Vibrant);
-        public static AtlasColor Green => new AtlasColor(BaseColor.Green, ColorTone.Vibrant);
-        public static AtlasColor Pink => new AtlasColor(BaseColor.Pink, ColorTone.Bright);
-        public static AtlasColor Blue => new AtlasColor(BaseColor.Blue, ColorTone.Vibrant);
-        public static AtlasColor Yellow => new AtlasColor(BaseColor.Yellow, ColorTone.Bright);
-        public static AtlasColor Teal => new AtlasColor(BaseColor.Cyan, ColorTone.Medium);
-        public static AtlasColor Purple => new AtlasColor(BaseColor.Purple, ColorTone.Vibrant);
-        public static AtlasColor Gray => new AtlasColor(BaseColor.Gray, ColorTone.Medium);
     }
 }

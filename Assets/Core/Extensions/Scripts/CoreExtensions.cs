@@ -837,11 +837,6 @@ namespace Core.Extensions
         }
         #endregion
 
-        #region Quaternion
-
-
-        #endregion
-
         #region Vector3
         /// <summary>
         ///  Adds to each component specified value

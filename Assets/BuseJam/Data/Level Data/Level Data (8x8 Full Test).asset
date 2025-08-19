@@ -1,0 +1,307 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f02f127195429a946b20aa3b7d6d331f, type: 3}
+  m_Name: Level Data (8x8 Full Test)
+  m_EditorClassIdentifier: 
+  width: 8
+  height: 8
+  generatorInformation:
+  - gridType: 1
+    gridPosition:
+      x: 7
+      y: 4
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 4
+      y: 7
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 1
+      y: 1
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 6
+      y: 3
+    characterStatusType: 0
+  - gridType: 12
+    gridPosition:
+      x: 3
+      y: 4
+    characterStatusType: 0
+  - gridType: 12
+    gridPosition:
+      x: 0
+      y: 7
+    characterStatusType: 0
+  - gridType: 12
+    gridPosition:
+      x: 3
+      y: 3
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 7
+      y: 6
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 5
+      y: 2
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 6
+      y: 5
+    characterStatusType: 0
+  - gridType: 13
+    gridPosition:
+      x: 5
+      y: 0
+    characterStatusType: 0
+  - gridType: 13
+    gridPosition:
+      x: 5
+      y: 5
+    characterStatusType: 0
+  - gridType: 13
+    gridPosition:
+      x: 0
+      y: 6
+    characterStatusType: 0
+  - gridType: 10
+    gridPosition:
+      x: 4
+      y: 4
+    characterStatusType: 0
+  - gridType: 10
+    gridPosition:
+      x: 6
+      y: 6
+    characterStatusType: 0
+  - gridType: 10
+    gridPosition:
+      x: 5
+      y: 4
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 4
+      y: 5
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 3
+      y: 0
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 2
+      y: 6
+    characterStatusType: 0
+  - gridType: 16
+    gridPosition:
+      x: 7
+      y: 5
+    characterStatusType: 0
+  - gridType: 16
+    gridPosition:
+      x: 4
+      y: 2
+    characterStatusType: 0
+  - gridType: 16
+    gridPosition:
+      x: 7
+      y: 7
+    characterStatusType: 0
+  - gridType: 12
+    gridPosition:
+      x: 7
+      y: 2
+    characterStatusType: 0
+  - gridType: 12
+    gridPosition:
+      x: 2
+      y: 3
+    characterStatusType: 0
+  - gridType: 12
+    gridPosition:
+      x: 0
+      y: 5
+    characterStatusType: 0
+  - gridType: 15
+    gridPosition:
+      x: 5
+      y: 1
+    characterStatusType: 0
+  - gridType: 15
+    gridPosition:
+      x: 3
+      y: 5
+    characterStatusType: 0
+  - gridType: 15
+    gridPosition:
+      x: 4
+      y: 6
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 1
+      y: 4
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 7
+      y: 0
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 6
+      y: 2
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 6
+      y: 4
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 1
+      y: 2
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 1
+      y: 7
+    characterStatusType: 0
+  - gridType: 10
+    gridPosition:
+      x: 6
+      y: 0
+    characterStatusType: 0
+  - gridType: 10
+    gridPosition:
+      x: 6
+      y: 1
+    characterStatusType: 0
+  - gridType: 10
+    gridPosition:
+      x: 0
+      y: 3
+    characterStatusType: 0
+  - gridType: 15
+    gridPosition:
+      x: 4
+      y: 3
+    characterStatusType: 0
+  - gridType: 15
+    gridPosition:
+      x: 4
+      y: 1
+    characterStatusType: 0
+  - gridType: 15
+    gridPosition:
+      x: 1
+      y: 3
+    characterStatusType: 0
+  - gridType: 10
+    gridPosition:
+      x: 1
+      y: 6
+    characterStatusType: 0
+  - gridType: 10
+    gridPosition:
+      x: 2
+      y: 7
+    characterStatusType: 0
+  - gridType: 10
+    gridPosition:
+      x: 3
+      y: 6
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 2
+      y: 4
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 3
+      y: 7
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 2
+      y: 2
+    characterStatusType: 0
+  - gridType: 11
+    gridPosition:
+      x: 7
+      y: 3
+    characterStatusType: 0
+  - gridType: 11
+    gridPosition:
+      x: 4
+      y: 0
+    characterStatusType: 0
+  - gridType: 11
+    gridPosition:
+      x: 5
+      y: 7
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 2
+      y: 1
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 3
+      y: 2
+    characterStatusType: 0
+  - gridType: 14
+    gridPosition:
+      x: 6
+      y: 7
+    characterStatusType: 0
+  - gridType: 13
+    gridPosition:
+      x: 0
+      y: 4
+    characterStatusType: 0
+  - gridType: 13
+    gridPosition:
+      x: 7
+      y: 1
+    characterStatusType: 0
+  - gridType: 13
+    gridPosition:
+      x: 0
+      y: 2
+    characterStatusType: 0
+  - gridType: 10
+    gridPosition:
+      x: 5
+      y: 6
+    characterStatusType: 0
+  - gridType: 10
+    gridPosition:
+      x: 0
+      y: 1
+    characterStatusType: 0
+  - gridType: 10
+    gridPosition:
+      x: 1
+      y: 5
+    characterStatusType: 0

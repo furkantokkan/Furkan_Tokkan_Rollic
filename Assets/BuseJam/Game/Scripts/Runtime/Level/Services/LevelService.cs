@@ -9,10 +9,11 @@ namespace Game.Runtime.Level
 {
     public class LevelService : MonoBehaviour, ILevelService
     {
-        [Header("Production")] [SerializeField]
-        private LevelDatabase database;
+        [Header("Production")]
+        [SerializeField] private LevelDatabase database;
 
-        [Header("Debug")] [SerializeField] private LevelData debugLevelData;
+        [Header("Debug")]
+        [SerializeField] private LevelData debugLevelData;
         [SerializeField] private bool autoLoadDebugOnStart = false;
 
         private TileController tileController;
@@ -27,11 +28,6 @@ namespace Game.Runtime.Level
         public GridType[,] CurrentGrid => grid;
         public int Width => width;
         public int Height => height;
-
-        private void Awake()
-        {
-            ResolveTileController();
-        }
 
         private void Start()
         {

@@ -7,7 +7,7 @@ namespace Core.ServiceLocator
     public abstract class ServiceContext : MonoBehaviour
     {
         public Dictionary<Type, object> services = new Dictionary<Type, object>();
-        public List<Component> servicesToRegister = new List<Component>();
+        public List<MonoBehaviour> servicesToRegister = new List<MonoBehaviour>();
 
         protected void RegisterServices(ServiceContext context)
         {

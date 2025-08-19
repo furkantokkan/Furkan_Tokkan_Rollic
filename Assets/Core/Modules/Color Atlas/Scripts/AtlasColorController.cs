@@ -8,51 +8,80 @@ namespace Core.Runtime.ColorAtlas
         [SerializeField] private BaseColor baseColor = BaseColor.Red;
         [SerializeField] private ColorTone colorTone = ColorTone.Bright;
         [SerializeField] private bool enableOutline = false;
-        
+
         [Header("Runtime Info")]
         [SerializeField, ReadOnly] private string currentColorInfo;
-        
-        // Performance cache
-        private MaterialPropertyBlock propertyBlock;
-        private Renderer objectRenderer;
+
+        private Renderer[] renderers;
+        private MaterialPropertyBlock mpb;
         private static readonly int ColorIndexProperty = Shader.PropertyToID("_ColorIndex");
         private static readonly int ToneIndexProperty = Shader.PropertyToID("_ToneIndex");
         private static readonly int EnableOutlineProperty = Shader.PropertyToID("_EnableOutline");
-        
-        // State tracking
+
         private BaseColor lastBaseColor;
         private ColorTone lastColorTone;
         private bool lastOutlineState;
         private bool isDirty = true;
-        
+
         private void Awake()
         {
-            objectRenderer = GetComponent<Renderer>();
-            propertyBlock = new MaterialPropertyBlock();
+            CacheRenderers();
+            if (mpb == null) mpb = new MaterialPropertyBlock();
         }
-        
-        private void Start()
+
+        private void OnEnable()
         {
+            isDirty = true;
             ApplyColorSettings();
         }
-        
+
         private void Update()
         {
-            // Check for inspector changes
-            if (baseColor != lastBaseColor || 
-                colorTone != lastColorTone || 
-                enableOutline != lastOutlineState)
+            if (baseColor != lastBaseColor || colorTone != lastColorTone || enableOutline != lastOutlineState)
             {
                 isDirty = true;
                 ApplyColorSettings();
             }
         }
-        
-        #region Public API
-        
-        /// <summary>
-        /// Set color using AtlasColor struct
-        /// </summary>
+
+        private void CacheRenderers()
+        {
+            renderers = GetComponentsInChildren<Renderer>(true);
+        }
+
+        private void ApplyColorSettings()
+        {
+            if (!isDirty) return;
+            if (renderers == null || renderers.Length == 0) CacheRenderers();
+            if (renderers == null || renderers.Length == 0) return;
+            if (mpb == null) mpb = new MaterialPropertyBlock();
+
+            currentColorInfo = $"{baseColor}_{colorTone} (Outline: {enableOutline})";
+
+            for (int r = 0; r < renderers.Length; r++)
+            {
+                var ren = renderers[r];
+                if (ren == null) continue;
+
+                int matCount = ren.sharedMaterials != null ? ren.sharedMaterials.Length : 0;
+                if (matCount == 0) continue;
+
+                for (int i = 0; i < matCount; i++)
+                {
+                    ren.GetPropertyBlock(mpb, i);
+                    mpb.SetFloat(ColorIndexProperty, (int)baseColor);
+                    mpb.SetFloat(ToneIndexProperty, (int)colorTone);
+                    mpb.SetFloat(EnableOutlineProperty, enableOutline ? 1f : 0f);
+                    ren.SetPropertyBlock(mpb, i);
+                }
+            }
+
+            lastBaseColor = baseColor;
+            lastColorTone = colorTone;
+            lastOutlineState = enableOutline;
+            isDirty = false;
+        }
+
         public void SetColor(AtlasColor color)
         {
             baseColor = color.baseColor;
@@ -60,10 +89,7 @@ namespace Core.Runtime.ColorAtlas
             isDirty = true;
             ApplyColorSettings();
         }
-        
-        /// <summary>
-        /// Set color using enum values
-        /// </summary>
+
         public void SetColor(BaseColor color, ColorTone tone)
         {
             baseColor = color;
@@ -71,53 +97,31 @@ namespace Core.Runtime.ColorAtlas
             isDirty = true;
             ApplyColorSettings();
         }
-        
-        /// <summary>
-        /// Set only base color, keep current tone
-        /// </summary>
+
         public void SetBaseColor(BaseColor color)
         {
             baseColor = color;
             isDirty = true;
             ApplyColorSettings();
         }
-        
-        /// <summary>
-        /// Set only tone, keep current base color
-        /// </summary>
+
         public void SetTone(ColorTone tone)
         {
             colorTone = tone;
             isDirty = true;
             ApplyColorSettings();
         }
-        
-        /// <summary>
-        /// Toggle outline effect
-        /// </summary>
+
         public void SetOutline(bool enabled)
         {
             enableOutline = enabled;
             isDirty = true;
             ApplyColorSettings();
         }
-        
-        /// <summary>
-        /// Get current color as struct
-        /// </summary>
+
         public AtlasColor GetColor() => new AtlasColor(baseColor, colorTone);
-        
-        /// <summary>
-        /// Check if this can match with another controller (same base color)
-        /// </summary>
-        public bool CanMatchWith(AtlasColorController other)
-        {
-            return baseColor == other.baseColor;
-        }
-        
-        /// <summary>
-        /// Set random color
-        /// </summary>
+        public bool CanMatchWith(AtlasColorController other) => baseColor == other.baseColor;
+
         public void SetRandomColor()
         {
             baseColor = (BaseColor)Random.Range(0, 12);
@@ -125,10 +129,7 @@ namespace Core.Runtime.ColorAtlas
             isDirty = true;
             ApplyColorSettings();
         }
-        
-        /// <summary>
-        /// Set random color with fixed tone
-        /// </summary>
+
         public void SetRandomColor(ColorTone fixedTone)
         {
             baseColor = (BaseColor)Random.Range(0, 12);
@@ -136,53 +137,21 @@ namespace Core.Runtime.ColorAtlas
             isDirty = true;
             ApplyColorSettings();
         }
-        
-        #endregion
-        
-        #region Private Methods
-        
-        private void ApplyColorSettings()
-        {
-            if (!isDirty || propertyBlock == null || objectRenderer == null) return;
-            
-            // Clear and set properties
-            propertyBlock.Clear();
-            propertyBlock.SetFloat(ColorIndexProperty, (int)baseColor);
-            propertyBlock.SetFloat(ToneIndexProperty, (int)colorTone);
-            propertyBlock.SetFloat(EnableOutlineProperty, enableOutline ? 1f : 0f);
-            
-            // Apply to renderer
-            objectRenderer.SetPropertyBlock(propertyBlock);
-            
-            // Update state tracking
-            lastBaseColor = baseColor;
-            lastColorTone = colorTone;
-            lastOutlineState = enableOutline;
-            isDirty = false;
-            
-            // Update debug info
-            currentColorInfo = $"{baseColor}_{colorTone} (Outline: {enableOutline})";
-        }
-        
-        #endregion
-        
-        #region Editor Helpers
-        
+
+#if UNITY_EDITOR
         private void OnValidate()
         {
-            if (Application.isPlaying)
-            {
-                isDirty = true;
-            }
+            CacheRenderers();
+            if (mpb == null) mpb = new MaterialPropertyBlock();
+            isDirty = true;
+            ApplyColorSettings();
         }
-        
-        #endregion
+#endif
     }
-    
-    // ReadOnly attribute for inspector
+
     public class ReadOnlyAttribute : PropertyAttribute { }
-    
-    #if UNITY_EDITOR
+
+#if UNITY_EDITOR
     [UnityEditor.CustomPropertyDrawer(typeof(ReadOnlyAttribute))]
     public class ReadOnlyDrawer : UnityEditor.PropertyDrawer
     {
@@ -193,5 +162,5 @@ namespace Core.Runtime.ColorAtlas
             GUI.enabled = true;
         }
     }
-    #endif
+#endif
 }
