@@ -79,6 +79,7 @@ namespace Core.Runtime.ColorAtlas
 
         public AtlasColor GetColor() => new AtlasColor(baseColor, ColorTone.Pastel);
 
+
         private void ApplyColorSettings()
         {
             if (!isDirty || objectRenderer == null) return;
