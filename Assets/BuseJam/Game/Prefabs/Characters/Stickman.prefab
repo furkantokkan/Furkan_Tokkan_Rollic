@@ -173,6 +173,7 @@ GameObject:
   m_Component:
   - component: {fileID: 488138445235487128}
   - component: {fileID: 5775333812477418466}
+  - component: {fileID: 7886256683402886143}
   - component: {fileID: 2311106415991137520}
   m_Layer: 0
   m_Name: Stickman
@@ -208,7 +209,7 @@ Animator:
   m_GameObject: {fileID: 976691750838557474}
   m_Enabled: 1
   m_Avatar: {fileID: 9000000, guid: 561c7aebc149d9f4e9e08c7b38358d71, type: 3}
-  m_Controller: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: d2f142f8454452447985195fed045f8b, type: 2}
   m_CullingMode: 1
   m_UpdateMode: 0
   m_ApplyRootMotion: 1
@@ -219,6 +220,28 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &7886256683402886143
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 976691750838557474}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f0d43e451f53694086238358e8a0fbe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  animator: {fileID: 5775333812477418466}
+  idleAnimations:
+    animationStateNames:
+    - Idle
+  runAnimations:
+    animationStateNames:
+    - Run
+  sitAnimations:
+    animationStateNames:
+    - Sit
 --- !u!114 &2311106415991137520
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -232,9 +255,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   baseColor: 0
-  colorTone: 3
-  enableOutline: 0
   currentColorInfo: 
+  enableOutline: 0
 --- !u!1 &982807838173128066
 GameObject:
   m_ObjectHideFlags: 0

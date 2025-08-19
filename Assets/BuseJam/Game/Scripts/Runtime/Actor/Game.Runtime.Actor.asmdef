@@ -1,0 +1,20 @@
+{
+    "name": "Game.Runtime.Actor",
+    "rootNamespace": "",
+    "references": [
+        "GUID:44f0b6b39c573d743ab6e1aa77eb9805",
+        "GUID:8ddbda857c3aee24c91ccaabe2e1c220",
+        "GUID:633ffa5ad72fd424598e8d895397c108",
+        "GUID:560b04d1a97f54a4e82edc0cbbb69285",
+        "GUID:38f597a96cc8e0640805fa98a7df69ed"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

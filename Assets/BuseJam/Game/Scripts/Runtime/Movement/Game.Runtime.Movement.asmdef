@@ -1,0 +1,23 @@
+{
+    "name": "Game.Runtime.Movement",
+    "rootNamespace": "Game.Runtime.Movement",
+    "references": [
+        "GUID:560b04d1a97f54a4e82edc0cbbb69285",
+        "GUID:38f597a96cc8e0640805fa98a7df69ed",
+        "GUID:fbd149f007fc97f47accc96d6a36df31",
+        "GUID:74958a280725cdc4fa6a77658fd33523",
+        "GUID:633ffa5ad72fd424598e8d895397c108",
+        "GUID:32b4b53bb46a9ca4b9dedeebf5dd293f",
+        "GUID:154c73d5d4d35b545842e1356863c805",
+        "GUID:ef6079ea044d2b847b1ecf6a41bece73"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
