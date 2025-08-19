@@ -1,8 +1,9 @@
 {
     "name": "Core.Runtime.Utilities",
-    "rootNamespace": "",
+    "rootNamespace": "Core.Runtime.Utilities ",
     "references": [
-        "GUID:ab3413b5b4ac99e4ca9e63ede8e3ac5a"
+        "GUID:ab3413b5b4ac99e4ca9e63ede8e3ac5a",
+        "GUID:560b04d1a97f54a4e82edc0cbbb69285"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
