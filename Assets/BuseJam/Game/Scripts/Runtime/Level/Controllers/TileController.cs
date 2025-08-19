@@ -305,7 +305,7 @@ namespace Game.Runtime.Level
             {
                 var baseColor = MapBaseColor(gridType);
                 var tone = ColorTone.Pastel;
-                acc.SetColor(baseColor, tone);
+                acc.SetColor(new AtlasColor(baseColor, tone));
             }
 
             spawnedObjects.Add(obj);

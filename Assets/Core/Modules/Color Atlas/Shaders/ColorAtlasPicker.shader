@@ -8,6 +8,8 @@ Shader "Core/ColorAtlasPicker"
         [Toggle] _EnableOutline ("Enable Outline", Float) = 0
         _OutlineColor ("Outline Color", Color) = (1,1,1,1)
         _OutlineWidth ("Outline Width", Range(0, 0.1)) = 0.02
+        _Brightness ("Brightness", Range(0, 2)) = 1.2
+        _Saturation ("Saturation", Range(0, 2)) = 1.1
     }
     
     SubShader
@@ -15,6 +17,7 @@ Shader "Core/ColorAtlasPicker"
         Tags { "RenderType"="Opaque" "Queue"="Geometry" }
         LOD 100
 
+        // OUTLINE
         Pass
         {
             Name "Outline"
@@ -71,6 +74,7 @@ Shader "Core/ColorAtlasPicker"
             ENDCG
         }
 
+        // MAIN
         Pass
         {
             Name "Main"
@@ -101,6 +105,8 @@ Shader "Core/ColorAtlasPicker"
             };
 
             sampler2D _ColorAtlas;
+            float _Brightness;
+            float _Saturation;
             
             UNITY_INSTANCING_BUFFER_START(Props)
                 UNITY_DEFINE_INSTANCED_PROP(half, _ColorIndex)
@@ -124,15 +130,22 @@ Shader "Core/ColorAtlasPicker"
                 half colorIndex = UNITY_ACCESS_INSTANCED_PROP(Props, _ColorIndex);
                 half toneIndex = UNITY_ACCESS_INSTANCED_PROP(Props, _ToneIndex);
                 
-                const half invGridSize = 0.0625; // 1.0 / 16.0 (support up to 16x16)
-                const half cellCenter = 0.03125;  // 0.5 / 16.0
+                const half invGridSize = 0.0625; // 1.0 / 16.0
+                const half cellCenter = 0.03125; // 0.5 / 16.0
                 
                 half2 atlasUV = half2(
                     toneIndex * invGridSize + cellCenter,
                     colorIndex * invGridSize + cellCenter
                 );
                 
-                return tex2D(_ColorAtlas, atlasUV);
+                half4 col = tex2D(_ColorAtlas, atlasUV);
+
+                // Brightness & saturation adjust
+                col.rgb *= _Brightness;
+                half gray = dot(col.rgb, half3(0.3, 0.59, 0.11));
+                col.rgb = lerp(gray.xxx, col.rgb, _Saturation);
+
+                return saturate(col);
             }
             ENDCG
         }
