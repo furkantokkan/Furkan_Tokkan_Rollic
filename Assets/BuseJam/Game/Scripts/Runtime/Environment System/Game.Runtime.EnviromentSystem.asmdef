@@ -1,0 +1,14 @@
+{
+    "name": "Game.Runtime.EnviromentSystem",
+    "rootNamespace": "Game.Runtime.EnviromentSystem",
+    "references": ["GUID:633ffa5ad72fd424598e8d895397c108"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
