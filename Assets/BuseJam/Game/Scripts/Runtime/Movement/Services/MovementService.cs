@@ -23,9 +23,6 @@ namespace Game.Runtime.Movement
         BusService bus;
 
         readonly Dictionary<CharacterController, Coroutine> running = new Dictionary<CharacterController, Coroutine>();
-
-        enum MoveTarget { None, Dock, Bus }
-        class MoveJob { public MoveTarget Target; public int DockIndex = -1; }
         readonly Dictionary<CharacterController, MoveJob> jobs = new Dictionary<CharacterController, MoveJob>();
 
         void Awake()
@@ -44,21 +41,24 @@ namespace Game.Runtime.Movement
                 .AddTo(this);
         }
 
+        bool IsClickable(CharacterController cc)
+        {
+            if (cc == null || cc.IsMoving) return false;
+            if (jobs.TryGetValue(cc, out var j) && j.Target == MoveTarget.Dock && j.IsDocked) return false;
+            return true;
+        }
+
         void OnCharacterClicked(CharacterController cc)
         {
             if (cc == null) return;
-            if (tile == null)
+
+            if (tile == null || env == null || env.Dock == null)
             {
                 DebugManager.Log("[Movement] Servis/Env/Dock eksik", DebugManager.MessageType.Warning, cc);
                 return;
             }
-            if (cc.IsMoving) return;
 
-            if (env == null || env.Dock == null)
-            {
-                var sl = ServiceLocator.Instance;
-                env = sl.GetService<EnvironmentController>(gameObject);
-            }
+            if (!IsClickable(cc)) return;
 
             if (!CanMoveNow(cc))
             {
@@ -69,170 +69,222 @@ namespace Game.Runtime.Movement
             var collecting = bus != null ? bus.CurrentCollectBus : null;
             var canBoardNow = collecting != null &&
                               collecting.RemainingCapacity > 0 &&
-                              cc.ColorType == collecting.BusType.ToGridType();   // <<< düzeltildi
+                              cc.ColorType == collecting.BusType.ToGridType();
 
             if (canBoardNow)
             {
                 ReserveReleaseIfAny(cc);
-                GoToBus(cc);
+                StartMoveTo(cc, MoveTarget.Bus, -1, collecting.DoorWorld);
                 return;
             }
 
             if (env.Dock.TryReserveSpot(cc.ColorType, out var idx, out var world))
             {
-                jobs[cc] = new MoveJob { Target = MoveTarget.Dock, DockIndex = idx };
-                StartWorldMove(cc, world);
-                DebugManager.Log($"[Movement] Dock’a git -> idx:{idx}", DebugManager.MessageType.Log, cc);
+                StartMoveTo(cc, MoveTarget.Dock, idx, world);
                 return;
             }
 
             DebugManager.Log("[Movement] Dock dolu, slot bulunamadı", DebugManager.MessageType.Log, cc);
         }
 
-        void OnBusArrived(BusType t)
+        void OnBusArrived(BusType busType)
         {
             if (bus == null || env == null || env.Dock == null) return;
             var collecting = bus.CurrentCollectBus;
             if (collecting == null) return;
 
-            var want = t.ToGridType();                         // <<< düzeltildi
-            int cap = collecting.RemainingCapacity;
+            var want = busType.ToGridType();
+            var cap = collecting.RemainingCapacity;
             if (cap <= 0) return;
 
-            var redirected = 0;
+            var boardedWillGo = 0;
 
+            // 1) Dock’ta bekleyenlerden (index sırası ile)
             foreach (var idx in env.Dock.OccupiedIndicesWithColor(want))
             {
-                if (redirected >= cap) break;
-                var pos = env.Dock.GetWorldPos(idx);
-                var cc = FindNearestIdleOfColor(want, pos, 0.9f);
-                if (cc == null) continue;
+                if (boardedWillGo >= cap) break;
+
+                CharacterController chosen = null;
+                foreach (var kv in jobs)
+                {
+                    var j = kv.Value;
+                    if (j.Target == MoveTarget.Dock && j.IsDocked && j.DockIndex == idx)
+                    {
+                        chosen = kv.Key; break;
+                    }
+                }
+                if (chosen == null) continue;
 
                 env.Dock.FreeSpot(idx);
-                ReserveReleaseIfAny(cc);
-                GoToBus(cc);
-                redirected++;
+                var door = collecting.DoorWorld;
+                StartMoveTo(chosen, MoveTarget.Bus, -1, door);
+                boardedWillGo++;
             }
 
-            if (redirected >= cap) return;
+            if (boardedWillGo >= cap) return;
 
-            foreach (var kv in new List<KeyValuePair<CharacterController, MoveJob>>(jobs))
+            // 2) Dock’a gidiyor olanlardan (henüz docklamamış) – aynı renk
+            foreach (var kv in jobs)
             {
-                if (redirected >= cap) break;
-                var cc = kv.Key; var job = kv.Value;
-                if (job.Target != MoveTarget.Dock) continue;
+                if (boardedWillGo >= cap) break;
+
+                var cc = kv.Key;
+                var j = kv.Value;
+                if (j.Target != MoveTarget.Dock || j.IsDocked) continue;
                 if (cc.ColorType != want) continue;
 
-                if (job.DockIndex >= 0) env.Dock.FreeSpot(job.DockIndex);
-                ReserveReleaseIfAny(cc);
-                GoToBus(cc);
-                redirected++;
+                if (j.DockIndex >= 0) env.Dock.FreeSpot(j.DockIndex);
+                StartMoveTo(cc, MoveTarget.Bus, -1, collecting.DoorWorld);
+                boardedWillGo++;
             }
         }
 
-        void GoToBus(CharacterController cc)
+        void StartMoveTo(CharacterController cc, MoveTarget target, int dockIndex, Vector3 world)
         {
-            var collecting = bus.CurrentCollectBus;
-            if (collecting == null) return;
+            if (running.TryGetValue(cc, out var co)) { StopCoroutine(co); running.Remove(cc); }
 
-            jobs[cc] = new MoveJob { Target = MoveTarget.Bus, DockIndex = -1 };
-            StartWorldMove(cc, collecting.DoorWorld);
-            DebugManager.Log("[Movement] Go BUS", DebugManager.MessageType.Log, cc);
+            if (!jobs.TryGetValue(cc, out var job)) jobs[cc] = job = new MoveJob();
+            job.Target = target;
+            job.DockIndex = dockIndex;
+            job.IsDocked = false;
+
+            running[cc] = StartCoroutine(MoveRoutine(cc, job, world));
         }
 
-        void StartWorldMove(CharacterController cc, Vector3 world)
+        Vector2Int GetFrontCellForColumn(int x)
         {
-            if (running.TryGetValue(cc, out var co)) StopCoroutine(co);
-            running[cc] = StartCoroutine(FollowWorld(cc, world));
+            for (int y = tile.MapHeight - 1; y >= 0; y--)
+            {
+                var c = new Vector2Int(x, y);
+                if (tile.IsTile(c)) return c;
+            }
+            return new Vector2Int(x, 0);
         }
 
         bool CanMoveNow(CharacterController cc)
         {
             var c = cc.CurrentCell;
-            if (c.y == 0) return true;
-            for (int y = c.y - 1; y >= 0; y--)
+            for (int y = c.y + 1; y < tile.MapHeight; y++)
             {
                 var test = new Vector2Int(c.x, y);
-                if (!tile.IsTile(test)) return false;
-                if (tile.IsCellOccupied(test)) return false;
+                if (!tile.IsTile(test)) return false;        // boşluk = engel
+                if (tile.IsCellOccupied(test)) return false; // karakter varsa engel
             }
             return true;
         }
 
-        IEnumerator FollowWorld(CharacterController cc, Vector3 world)
+        IEnumerator MoveRoutine(CharacterController cc, MoveJob job, Vector3 worldTarget)
         {
             cc.IsMoving = true;
             cc.PlayRun();
 
+            // Faz A: Grid üstünde ön sıraya kadar BFS
+            var front = GetFrontCellForColumn(cc.CurrentCell.x);
+            var start = cc.CurrentCell;
+
+            List<Vector2Int> path = null;
+            if (start != front)
+            {
+                bool Walkable(Vector2Int c) =>
+                    tile.InBounds(c) && tile.IsTile(c) && (!tile.IsCellOccupied(c) || c == start);
+
+                HashSet<Vector2Int> explored;
+                Pathfinder.BFS(start, front, tile.MapWidth, tile.MapHeight, Walkable, out path, out explored);
+            }
+
+            if (path != null && path.Count > 1)
+            {
+                for (int i = 1; i < path.Count; i++)
+                {
+                    var from = (i == 1) ? start : path[i - 1];
+                    var to = path[i];
+
+                    var a = tile.CellToWorldCenter(from);
+                    var b = tile.CellToWorldCenter(to);
+
+                    tile.MoveOccupant(from, to);
+                    cc.CurrentCell = to;
+
+                    float t = 0f;
+                    while (t < 1f)
+                    {
+                        t += Time.deltaTime * moveSpeed;
+                        cc.transform.position = Vector3.Lerp(a, b, t);
+                        yield return null;
+                    }
+                }
+            }
+
+            // Grid’i terk ediyoruz
             tile.SetOccupant(cc.CurrentCell, null);
 
-            var start = cc.transform.position;
-            var dur = Mathf.Max(0.01f, Vector3.Distance(start, world) / moveSpeed);
-            float t = 0f;
+            // Faz B: Ön sıradan world hedefine
+            var posStart = cc.transform.position;
+            var posEnd = worldTarget;
+            float duration = Mathf.Max(0.01f, Vector3.Distance(posStart, posEnd) / moveSpeed);
+            float el = 0f;
 
-            while (t < dur)
+            while (el < duration)
             {
-                t += Time.deltaTime;
-                cc.transform.position = Vector3.Lerp(start, world, t / dur);
+                el += Time.deltaTime;
+                cc.transform.position = Vector3.Lerp(posStart, posEnd, el / duration);
 
+                // Yolda iken, dock hedefliyorsa ve doğru bus geldiyse retarget
                 var collecting = bus != null ? bus.CurrentCollectBus : null;
-                if (collecting != null &&
-                    jobs.TryGetValue(cc, out var job) &&
-                    job.Target == MoveTarget.Dock &&
+                if (job.Target == MoveTarget.Dock &&
+                    collecting != null &&
                     collecting.RemainingCapacity > 0 &&
-                    cc.ColorType == collecting.BusType.ToGridType())   // <<< düzeltildi
+                    cc.ColorType == collecting.BusType.ToGridType())
                 {
-                    if (job.DockIndex >= 0 && env.Dock != null) env.Dock.FreeSpot(job.DockIndex);
-                    jobs[cc] = new MoveJob { Target = MoveTarget.Bus, DockIndex = -1 };
-                    start = cc.transform.position;
-                    world = collecting.DoorWorld;
-                    dur = Mathf.Max(0.01f, Vector3.Distance(start, world) / moveSpeed);
-                    t = 0f;
-                    DebugManager.Log("[Movement] Retarget → BUS", DebugManager.MessageType.Log, cc);
+                    if (job.DockIndex >= 0 && env != null && env.Dock != null)
+                    {
+                        env.Dock.FreeSpot(job.DockIndex);
+                        job.DockIndex = -1;
+                    }
+                    job.Target = MoveTarget.Bus;
+
+                    posStart = cc.transform.position;
+                    posEnd = collecting.DoorWorld;
+                    duration = Mathf.Max(0.01f, Vector3.Distance(posStart, posEnd) / moveSpeed);
+                    el = 0f;
                 }
 
                 yield return null;
             }
 
             var boarded = false;
-            if (jobs.TryGetValue(cc, out var finalJob) && finalJob.Target == MoveTarget.Bus && bus != null)
+            if (job.Target == MoveTarget.Bus && bus != null)
                 boarded = bus.TryBoard(cc);
 
             if (!boarded)
             {
-                if (finalJob.Target == MoveTarget.Dock) cc.PlaySit();
-                else cc.PlayIdle();
+                if (job.Target == MoveTarget.Dock)
+                {
+                    job.IsDocked = true;
+                    cc.PlayIdle(); // dock’ta bekler
+                }
+                else
+                {
+                    cc.PlayIdle();
+                    jobs.Remove(cc);
+                }
+            }
+            else
+            {
+                jobs.Remove(cc);
             }
 
             running.Remove(cc);
-            jobs.Remove(cc);
             cc.IsMoving = false;
         }
 
         void ReserveReleaseIfAny(CharacterController cc)
         {
             if (jobs.TryGetValue(cc, out var job) && job.DockIndex >= 0 && env != null && env.Dock != null)
-                env.Dock.FreeSpot(job.DockIndex);
-        }
-
-        CharacterController FindNearestIdleOfColor(GridType color, Vector3 around, float maxDist)
-        {
-            CharacterController best = null;
-            float bestD = maxDist;
-            for (int x = 0; x < tile.MapWidth; x++)
             {
-                for (int y = 0; y < tile.MapHeight; y++)
-                {
-                    var c = new Vector2Int(x, y);
-                    var occ = tile.GetOccupant(c);
-                    if (occ == null) continue;
-                    if (occ.ColorType != color) continue;
-                    if (occ.IsMoving) continue;
-                    var d = Vector3.Distance(occ.transform.position, around);
-                    if (d < bestD) { bestD = d; best = occ; }
-                }
+                env.Dock.FreeSpot(job.DockIndex);
+                job.DockIndex = -1;
             }
-            return best;
         }
     }
 }

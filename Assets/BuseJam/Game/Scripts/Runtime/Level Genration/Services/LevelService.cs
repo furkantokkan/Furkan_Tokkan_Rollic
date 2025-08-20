@@ -1,9 +1,7 @@
-using Core;
 using Core.Runtime.Utilities;
 using Core.ServiceLocator;
 using Game.Runtime.EnviromentSystem;
 using Game.Runtime.Gameplay;
-using Sirenix.OdinInspector;
 using System.Collections.Generic;
 using UniRx;
 using UnityEngine;
@@ -21,49 +19,37 @@ namespace Game.Runtime.Level
         [SerializeField] private bool autoLoadDebugOnStart = false;
 
         private TileController tileController;
+        private EnvironmentController env;
 
-        private GridType[,] grid;
-        private int width;
-        private int height;
-
-        private List<Vector2Int> lastPath;
-        private HashSet<Vector2Int> lastExplored;
-
-        public GridType[,] CurrentGrid => grid;
-        public int Width => width;
-        public int Height => height;
+        void Awake()
+        {
+            SpawnEnvironment();
+        }
 
         void Start()
         {
+#if UNITY_EDITOR
             if (autoLoadDebugOnStart && debugLevelData != null)
                 LoadFromLevelData(debugLevelData);
-        }
-
-#if UNITY_EDITOR
-        [Button("Load Active Level")]
-        void LoadActiveLevel()
-        {
-            if (database == null || database.Levels == null || database.Levels.Length == 0) return;
-            LoadFromLevelData(database.Levels[0]);
-        }
-
-        [Button("Load Debug Level")]
-        void LoadDebugLevel()
-        {
-            if (debugLevelData == null) return;
-            LoadFromLevelData(debugLevelData);
-        }
-
-        [Button("Clear Debug Level")]
-        void ClearRenderedLevel()
-        {
-            grid = null; width = 0; height = 0;
-            lastPath = null; lastExplored = null;
-            ResolveTileController();
-            if (tileController != null) tileController.GenerateTileMap(new GridType[0, 0]);
-        }
 #endif
+        }
+        void SpawnEnvironment()
+        {
+            if (environmentSkinsDatabase == null ||
+                environmentSkinsDatabase.environmentSkins == null ||
+                environmentSkinsDatabase.environmentSkins.Count == 0) return;
 
+            int environmentIndex = EnvironmentSkinsDatabase.DEFAULT_ENVIROMENT_INDEX;
+            var skin = environmentSkinsDatabase.environmentSkins[environmentIndex];
+            if (skin == null || skin.EnvironmentPrefab == null) return;
+
+            var go = Instantiate(skin.EnvironmentPrefab, Vector3.zero, Quaternion.identity);
+            env = go.GetComponent<EnvironmentController>();
+
+            var sl = ServiceLocator.Instance;
+            if (sl != null && env != null)
+                sl.RegisterSceneService(typeof(EnvironmentController), env, env.gameObject.scene);
+        }
         public void LoadFromLevelData(LevelData data)
         {
             if (data == null) return;
@@ -71,7 +57,7 @@ namespace Game.Runtime.Level
             ResolveTileController();
             if (tileController == null) return;
 
-            grid = tileController.BuildGridFromLevelData(data, out width, out height);
+            var grid = tileController.BuildGridFromLevelData(data);
             tileController.GenerateTileMap(grid);
 
             MessageBroker.Default.Publish(new LevelLoadedEvent(data));
@@ -83,39 +69,12 @@ namespace Game.Runtime.Level
             var data = database.GetLevel(index);
             LoadFromLevelData(data);
         }
-
-        public bool TryGetPathOnTiles(Vector2Int start, Vector2Int goal, out List<Vector2Int> path)
-        {
-            bool Walkable(Vector2Int c) => grid[c.x, c.y] == GridType.Tile;
-            var ok = Pathfinder.BFS(start, goal, width, height, Walkable, out path, out lastExplored);
-            lastPath = ok ? path : null;
-            return ok;
-        }
-
-        public bool IsCharacterClickable(Vector2Int characterCell, Vector2Int goalCell)
-        {
-            if (!InBounds(characterCell) || !InBounds(goalCell)) return false;
-            if (grid[goalCell.x, goalCell.y] != GridType.Tile) return false;
-            List<Vector2Int> p;
-            return TryGetPathOnTiles(characterCell, goalCell, out p);
-        }
-
-        public Vector2Int WorldToCell(Vector3 worldPos) =>
-            tileController != null ? tileController.WorldToCell(worldPos) : Vector2Int.zero;
-
-        public Vector3 CellToWorldCenter(Vector2Int cell) =>
-            tileController != null ? tileController.CellToWorldCenter(cell) : Vector3.zero;
-
-        public Vector2 CellSizeXZ => tileController != null ? tileController.CellSizeXZ : Vector2.one;
-
-        bool InBounds(Vector2Int c) => c.x >= 0 && c.y >= 0 && c.x < width && c.y < height;
-
         void ResolveTileController()
         {
             if (ServiceLocator.Instance != null)
             {
-                var svc = ServiceLocator.Instance.GetService<TileController>(gameObject);
-                if (svc != null) { tileController = svc; return; }
+                var sl = ServiceLocator.Instance.GetService<TileController>(gameObject);
+                if (sl != null) { tileController = sl; return; }
             }
             var found = FindObjectOfType<TileController>(true);
             if (found != null) tileController = found;

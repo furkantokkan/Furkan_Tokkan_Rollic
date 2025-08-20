@@ -117,10 +117,10 @@ namespace Game.Runtime.Level
                     gridObjectLookup[g.GridType] = g;
         }
 
-        public GridType[,] BuildGridFromLevelData(LevelData data, out int w, out int h)
+        public GridType[,] BuildGridFromLevelData(LevelData data)
         {
-            w = Mathf.Max(1, data.Width);
-            h = Mathf.Max(1, data.Height);
+            int w = Mathf.Max(1, data.Width);
+            int h = Mathf.Max(1, data.Height);
             var map = new GridType[w, h];
             for (int x = 0; x < w; x++)
                 for (int y = 0; y < h; y++)
