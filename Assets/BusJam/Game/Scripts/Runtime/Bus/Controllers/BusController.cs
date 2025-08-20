@@ -15,17 +15,17 @@ namespace Game.Runtime.Bus
         [SerializeField] float moveDuration = 1.2f;
         [SerializeField] float seatTweenTime = 0.35f;
 
+        [SerializeField] Vector3 seatLocalOffset = new Vector3(-0.3f, 0f, 0f);
+        [SerializeField] Vector3 seatLocalEuler = new Vector3(0f, -90f, 0f);
+
         public BusType BusType { get; private set; }
         public BusState State { get; private set; }
         public int Capacity => seats != null ? seats.Length : 3;
         public int Filled { get; private set; }
         public int RemainingCapacity => Mathf.Max(0, Capacity - Filled);
 
-        readonly List<Game.Runtime.Actor.CharacterController> passengers = new List<Game.Runtime.Actor.CharacterController>();
-        static readonly Vector3 SeatLocalOffset = new Vector3(-0.3f, 0f, 0f);
-        static readonly Quaternion SeatLocalRotation = Quaternion.Euler(0f, -90f, 0f);
-
         AtlasColorController atlas;
+        readonly List<Game.Runtime.Actor.CharacterController> boarded = new List<Game.Runtime.Actor.CharacterController>(3);
 
         void Awake() => atlas = GetComponent<AtlasColorController>();
 
@@ -34,18 +34,11 @@ namespace Game.Runtime.Bus
             BusType = type;
             State = BusState.Waiting;
             Filled = 0;
-            passengers.Clear();
-            ApplyColor(type);
-        }
-
-        void ApplyColor(BusType type)
-        {
-            if (atlas == null) return;
-            atlas.SetColor(new AtlasColor(type.ToBaseColor(), ColorTone.Pastel));
+            boarded.Clear();
+            if (atlas != null) atlas.SetColor(new AtlasColor(type.ToBaseColor(), ColorTone.Pastel));
         }
 
         public Vector3 DoorWorld => door != null ? door.position : transform.position;
-
         public void SetState(BusState s) => State = s;
 
         public Tween MoveTo(Vector3 worldPos)
@@ -54,32 +47,36 @@ namespace Game.Runtime.Bus
             return transform.DOMove(worldPos, moveDuration).SetEase(Ease.InOutSine);
         }
 
-        public bool TryBoard(Game.Runtime.Actor.CharacterController cc)
+        public bool TryBoard(Game.Runtime.Actor.CharacterController character)
         {
             if (RemainingCapacity <= 0) return false;
 
-            var idx = Filled;
-            if (seats == null || idx < 0 || idx >= seats.Length) return false;
-            var seat = seats[idx];
+            var seatIndex = Filled;
+            var seat = (seats != null && seatIndex < seats.Length) ? seats[seatIndex] : null;
+            if (seat == null) return false;
 
             Filled++;
+            boarded.Add(character);
 
-            var col = cc.GetComponent<Collider>();
+            var col = character.GetComponent<Collider>();
             if (col) col.enabled = false;
 
-            cc.IsMoving = true;
-            cc.transform.SetParent(seat, true);
+            character.IsMoving = true;
+
+            character.transform.SetParent(seat, false);
+            character.transform.localPosition = Vector3.zero;
+            character.transform.localRotation = Quaternion.identity;
 
             var seq = DOTween.Sequence();
-            seq.Append(cc.transform.DOLocalMove(SeatLocalOffset, seatTweenTime).SetEase(Ease.OutSine));
-            seq.Join(cc.transform.DOLocalRotateQuaternion(SeatLocalRotation, seatTweenTime));
+            seq.Append(character.transform.DOLocalMove(seatLocalOffset, seatTweenTime).SetEase(Ease.OutSine));
+            seq.Join(character.transform.DOLocalRotate(seatLocalEuler, seatTweenTime));
             seq.OnComplete(() =>
             {
-                cc.PlaySit();
-                cc.IsMoving = false;
+                character.transform.localPosition = seatLocalOffset;
+                character.transform.localRotation = Quaternion.Euler(seatLocalEuler);
+                character.PlaySit();
+                character.IsMoving = false;
             });
-
-            passengers.Add(cc);
 
             if (RemainingCapacity == 0)
                 MessageBroker.Default.Publish(new BusFilledEvent(this));
@@ -89,20 +86,20 @@ namespace Game.Runtime.Bus
 
         public void ReleasePassengersToPool()
         {
-            for (int i = 0; i < passengers.Count; i++)
+            for (int i = 0; i < boarded.Count; i++)
             {
-                var p = passengers[i];
-                if (p == null) continue;
-                p.transform.SetParent(null, true);
-                p.gameObject.SetActive(false);
+                var c = boarded[i];
+                if (c == null) continue;
+                c.transform.SetParent(null, true);
+                c.gameObject.SetActive(false);
             }
-            passengers.Clear();
+            boarded.Clear();
         }
 
         public void ResetForPool()
         {
             Filled = 0;
-            passengers.Clear();
+            boarded.Clear();
             SetState(BusState.Waiting);
             gameObject.SetActive(false);
         }

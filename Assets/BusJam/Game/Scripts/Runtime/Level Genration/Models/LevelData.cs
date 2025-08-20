@@ -12,6 +12,7 @@ namespace Game.Runtime.Level
     {
         [SerializeField] private int width = 8;
         [SerializeField] private int height = 8;
+        [SerializeField] private float timeLimit = 100f;
         [SerializeField] private LevelGeneratorInformation[] generatorInformation;
 
         [SerializeField] private BusType[] busOrder;
@@ -19,6 +20,7 @@ namespace Game.Runtime.Level
 
         public int Width => width;
         public int Height => height;
+        public float TimeLimit => timeLimit;
         public LevelGeneratorInformation[] GeneratorInformation => generatorInformation;
 
         float emprtRatio = 0.10f;
