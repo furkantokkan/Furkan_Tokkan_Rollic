@@ -139,6 +139,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b835c3b46c8178d468e70d6fb1f2e821, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  door: {fileID: 0}
+  seats:
+  - {fileID: 8828758430681491050}
+  - {fileID: 3768139149922121806}
+  - {fileID: 6435363616071964006}
+  moveDuration: 1.2
 --- !u!114 &8616828697133431057
 MonoBehaviour:
   m_ObjectHideFlags: 0

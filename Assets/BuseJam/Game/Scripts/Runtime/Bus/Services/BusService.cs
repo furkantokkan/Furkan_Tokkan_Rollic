@@ -1,8 +1,8 @@
 ﻿using Core.ServiceLocator;
 using DG.Tweening;
 using Game.Runtime.Extensions;
+using Game.Runtime.Level;         
 using Game.Runtime.Gameplay;
-using Game.Runtime.Level;
 using System.Collections.Generic;
 using UniRx;
 using UnityEngine;
@@ -13,12 +13,13 @@ namespace Game.Runtime.Bus
     {
         [SerializeField] BusController busPrefab;
         [SerializeField] Vector2Int boardingCell = new Vector2Int(0, 0);
-        [SerializeField] BusType[] busOrder;
+        BusType[] busOrder;
 
         readonly Queue<BusController> pool = new Queue<BusController>();
         readonly CompositeDisposable disposables = new CompositeDisposable();
 
         EnvironmentController env;
+
         BusController spawnBus, waitBus, collectBus;
         int orderIndex;
         bool bootstrapped;
@@ -30,17 +31,21 @@ namespace Game.Runtime.Bus
             var sl = ServiceLocator.Instance;
             env = sl != null ? sl.GetService<EnvironmentController>(gameObject) : null;
 
+            MessageBroker.Default.Receive<BusFilledEvent>()
+                .Subscribe(e => OnBusFilled(e.Bus))
+                .AddTo(disposables);
+
+            // LEVEL DATA’dan sıra al
             MessageBroker.Default.Receive<LevelLoadedEvent>()
                 .Subscribe(e =>
                 {
                     if (e.Data != null && e.Data.BusOrder != null && e.Data.BusOrder.Length > 0)
-                        SetOrder(e.Data.BusOrder);
+                    {
+                        busOrder = e.Data.BusOrder;
+                        orderIndex = 0;
+                    }
                     EnsureBootstrapped();
                 })
-                .AddTo(disposables);
-
-            MessageBroker.Default.Receive<BusFilledEvent>()
-                .Subscribe(e => OnBusFilled(e.Bus))
                 .AddTo(disposables);
         }
 
@@ -51,9 +56,8 @@ namespace Game.Runtime.Bus
                 .AddTo(disposables);
         }
 
-        void OnDisable() { disposables.Clear(); }
+        void OnDisable() => disposables.Clear();
 
-        public void SetOrder(BusType[] order) { busOrder = order; orderIndex = 0; }
         public void EnsureBootstrapped() { if (!bootstrapped) TryBootstrap(); }
 
         void TryBootstrap()

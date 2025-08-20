@@ -2,6 +2,7 @@ using UnityEngine;
 using Core.AnimationSystem;
 using Core.Runtime.ColorAtlas;
 using Game.Runtime.Gameplay;
+using Game.Runtime.Extensions; // ToBaseColor()
 
 namespace Game.Runtime.Actor
 {
@@ -19,11 +20,9 @@ namespace Game.Runtime.Actor
 
         AtlasColorController atlas;
 
-        void Awake()
-        {
-            Initialize();
-        }
-        private void Initialize()
+        void Awake() { Initialize(); }
+
+        void Initialize()
         {
             if (animator == null) animator = GetComponentInChildren<Animator>();
             if (animator == null) animator = GetComponent<Animator>();
@@ -42,9 +41,7 @@ namespace Game.Runtime.Actor
         {
             ColorType = gridType;
             if (atlas == null) return;
-
-            int colorIndex = GridToAtlasVerticalIndex(gridType);
-            atlas.SetColor(new AtlasColor((BaseColor)colorIndex, ColorTone.Pastel));
+            atlas.SetColor(new AtlasColor(gridType.ToBaseColor(), ColorTone.Pastel));
         }
 
         public void PlayIdle()
@@ -69,21 +66,6 @@ namespace Game.Runtime.Actor
             AnimationEntry e;
             if (!(sitAnimations != null && sitAnimations.TryPlayRandom(out e)) && animator != null)
                 animator.Play("Sit");
-        }
-
-        int GridToAtlasVerticalIndex(GridType t)
-        {
-            switch (t)
-            {
-                case GridType.Red: return 1;
-                case GridType.Pink: return 2;
-                case GridType.Purple: return 3;
-                case GridType.Blue: return 5;
-                case GridType.Teal: return 6;
-                case GridType.Green: return 9;
-                case GridType.Yellow: return 11;
-                default: return 0;
-            }
         }
     }
 }

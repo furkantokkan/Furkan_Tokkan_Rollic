@@ -54,7 +54,6 @@ namespace Game.Runtime.Movement
 
             if (tile == null || env == null || env.Dock == null)
             {
-                DebugManager.Log("[Movement] Servis/Env/Dock eksik", DebugManager.MessageType.Warning, cc);
                 return;
             }
 
@@ -62,7 +61,6 @@ namespace Game.Runtime.Movement
 
             if (!CanMoveNow(cc))
             {
-                DebugManager.Log("[Movement] Önü kapalı, hareket edemez", DebugManager.MessageType.Log, cc);
                 return;
             }
 
@@ -84,7 +82,6 @@ namespace Game.Runtime.Movement
                 return;
             }
 
-            DebugManager.Log("[Movement] Dock dolu, slot bulunamadı", DebugManager.MessageType.Log, cc);
         }
 
         void OnBusArrived(BusType busType)
@@ -99,7 +96,6 @@ namespace Game.Runtime.Movement
 
             var boardedWillGo = 0;
 
-            // 1) Dock’ta bekleyenlerden (index sırası ile)
             foreach (var idx in env.Dock.OccupiedIndicesWithColor(want))
             {
                 if (boardedWillGo >= cap) break;
@@ -123,7 +119,6 @@ namespace Game.Runtime.Movement
 
             if (boardedWillGo >= cap) return;
 
-            // 2) Dock’a gidiyor olanlardan (henüz docklamamış) – aynı renk
             foreach (var kv in jobs)
             {
                 if (boardedWillGo >= cap) break;
@@ -167,8 +162,8 @@ namespace Game.Runtime.Movement
             for (int y = c.y + 1; y < tile.MapHeight; y++)
             {
                 var test = new Vector2Int(c.x, y);
-                if (!tile.IsTile(test)) return false;        // boşluk = engel
-                if (tile.IsCellOccupied(test)) return false; // karakter varsa engel
+                if (!tile.IsTile(test)) return false;       
+                if (tile.IsCellOccupied(test)) return false; 
             }
             return true;
         }
@@ -178,7 +173,6 @@ namespace Game.Runtime.Movement
             cc.IsMoving = true;
             cc.PlayRun();
 
-            // Faz A: Grid üstünde ön sıraya kadar BFS
             var front = GetFrontCellForColumn(cc.CurrentCell.x);
             var start = cc.CurrentCell;
 
@@ -215,10 +209,8 @@ namespace Game.Runtime.Movement
                 }
             }
 
-            // Grid’i terk ediyoruz
             tile.SetOccupant(cc.CurrentCell, null);
 
-            // Faz B: Ön sıradan world hedefine
             var posStart = cc.transform.position;
             var posEnd = worldTarget;
             float duration = Mathf.Max(0.01f, Vector3.Distance(posStart, posEnd) / moveSpeed);
@@ -229,7 +221,6 @@ namespace Game.Runtime.Movement
                 el += Time.deltaTime;
                 cc.transform.position = Vector3.Lerp(posStart, posEnd, el / duration);
 
-                // Yolda iken, dock hedefliyorsa ve doğru bus geldiyse retarget
                 var collecting = bus != null ? bus.CurrentCollectBus : null;
                 if (job.Target == MoveTarget.Dock &&
                     collecting != null &&
@@ -261,7 +252,7 @@ namespace Game.Runtime.Movement
                 if (job.Target == MoveTarget.Dock)
                 {
                     job.IsDocked = true;
-                    cc.PlayIdle(); // dock’ta bekler
+                    cc.PlayIdle(); 
                 }
                 else
                 {

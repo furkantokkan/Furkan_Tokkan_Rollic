@@ -32,7 +32,7 @@ namespace Core.Runtime.ColorAtlas
             { BaseColor.Cyan, 6f },
             { BaseColor.Green, 9f },
             { BaseColor.Yellow, 11f },
-            { BaseColor.Gray, 14f },
+            { BaseColor.Gray, 14f }
         };
 
         private const float ToneIndexConst = 13f;
