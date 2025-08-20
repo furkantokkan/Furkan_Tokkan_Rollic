@@ -1,59 +1,147 @@
-using System.Collections;
+﻿using Core.Runtime.Utilities;
+using Core.ServiceLocator;
+using DG.Tweening;
+using Game.Runtime.Gameplay;
+using System.Collections.Generic;
+using Game.Runtime.Extensions;
 using UniRx;
 using UnityEngine;
-using Core.Runtime.ColorAtlas;
-using Game.Runtime.Gameplay;
 
 namespace Game.Runtime.Bus
 {
     public class BusService : MonoBehaviour
     {
-        [SerializeField] private float arriveInterval = 6f;
-        [SerializeField] private float dwellTime = 4f;
-        [SerializeField] private Vector2Int boardingCell = new Vector2Int(0, 0);
-        [SerializeField] private BusType[] busOrder;
+        [SerializeField] BusController busPrefab;
+        [SerializeField] Vector2Int boardingCell = new Vector2Int(0, 0);
+        [SerializeField] BusType[] busOrder;
 
-        private int index;
-        private Coroutine loop;
+        readonly Queue<BusController> pool = new Queue<BusController>();
+        readonly CompositeDisposable disposables = new CompositeDisposable();
 
-        private void OnEnable()
+        EnvironmentController env;
+
+        BusController spawnBus, waitBus, collectBus;
+        int orderIndex;
+        bool bootstrapped;
+
+        public BusController CurrentCollectBus => collectBus;
+
+        void Awake()
         {
-            if (loop == null) loop = StartCoroutine(RunLoop());
+            var sl = ServiceLocator.Instance;
+            env = sl != null ? sl.GetService<EnvironmentController>(gameObject) : null;
+
+            MessageBroker.Default.Receive<BusFilledEvent>()
+                .Subscribe(e => OnBusFilled(e.Bus))
+                .AddTo(disposables);
         }
 
-        private void OnDisable()
+        void OnEnable()
         {
-            if (loop != null) StopCoroutine(loop);
-            loop = null;
+            Observable.EveryUpdate()
+                .Subscribe(_ => { if (!bootstrapped) TryBootstrap(); })
+                .AddTo(disposables);
         }
 
-        private IEnumerator RunLoop()
+        void OnDisable() { disposables.Clear(); }
+
+        public void SetOrder(BusType[] order)
         {
-            while (true)
+            busOrder = order;
+            orderIndex = 0;
+        }
+
+        public void EnsureBootstrapped() { if (!bootstrapped) TryBootstrap(); }
+
+        void TryBootstrap()
+        {
+            if (env == null)
             {
-                yield return new WaitForSeconds(arriveInterval);
-                if (busOrder == null || busOrder.Length == 0) continue;
-                var t = busOrder[index % busOrder.Length];
-                index++;
-                MessageBroker.Default.Publish(new BusArrivedEvent(t, boardingCell));
-                yield return new WaitForSeconds(dwellTime);
-                MessageBroker.Default.Publish(new BusDepartedEvent(t));
+                var sl = ServiceLocator.Instance;
+                env = sl != null ? sl.GetService<EnvironmentController>(gameObject) : null;
+                if (env == null) return;
             }
+            if (busPrefab == null) { DebugManager.Log("[BusService] busPrefab yok", DebugManager.MessageType.Error, this); return; }
+            if (busOrder == null || busOrder.Length == 0) return;
+
+            collectBus = SpawnBus(NextType(), env.BusCollectPos);
+            collectBus.SetState(BusState.Collecting);
+            MessageBroker.Default.Publish(new BusArrivedEvent(collectBus.BusType, boardingCell));
+
+            waitBus = SpawnBus(NextType(), env.BusWaitPos);
+            waitBus.SetState(BusState.Waiting);
+
+            spawnBus = SpawnBus(NextType(), env.BusSpawnPos);
+            spawnBus.SetState(BusState.Waiting);
+
+            bootstrapped = true;
         }
 
-        public static BaseColor ToBaseColor(BusType type)
+        void OnBusFilled(BusController bus)
         {
-            switch (type)
+            if (bus == null || bus != collectBus) return;
+            MessageBroker.Default.Publish(new BusDepartedEvent(collectBus.BusType));
+
+            collectBus.MoveTo(env.BusExitPos).OnComplete(() =>
             {
-                case BusType.Blue: return BaseColor.Blue;
-                case BusType.Green: return BaseColor.Green;
-                case BusType.Pink: return BaseColor.Pink;
-                case BusType.Purple: return BaseColor.Purple;
-                case BusType.Red: return BaseColor.Red;
-                case BusType.Teal: return BaseColor.Cyan;
-                case BusType.Yellow: return BaseColor.Yellow;
-                default: return BaseColor.Gray;
+                Despawn(collectBus);
+                collectBus = null;
+                PromoteQueue();
+            });
+        }
+
+        void PromoteQueue()
+        {
+            if (waitBus != null)
+            {
+                waitBus.MoveTo(env.BusCollectPos).OnComplete(() =>
+                {
+                    collectBus = waitBus;
+                    collectBus.SetState(BusState.Collecting);
+                    MessageBroker.Default.Publish(new BusArrivedEvent(collectBus.BusType, boardingCell));
+                });
+                waitBus = null;
             }
+
+            if (spawnBus != null)
+            {
+                spawnBus.MoveTo(env.BusWaitPos).OnComplete(() => { waitBus = spawnBus; });
+                spawnBus = null;
+            }
+
+            spawnBus = SpawnBus(NextType(), env.BusSpawnPos);
+            spawnBus.SetState(BusState.Waiting);
+        }
+
+        BusController SpawnBus(BusType type, Vector3 pos)
+        {
+            var b = pool.Count > 0 ? pool.Dequeue() : Instantiate(busPrefab, transform);
+            b.gameObject.SetActive(true);
+            b.transform.SetPositionAndRotation(pos, Quaternion.identity);
+            b.Initialize(type);
+            return b;
+        }
+
+        void Despawn(BusController b)
+        {
+            if (b == null) return;
+            b.ResetForPool();
+            pool.Enqueue(b);
+        }
+
+        BusType NextType()
+        {
+            var t = busOrder[orderIndex % busOrder.Length];
+            orderIndex++;
+            return t;
+        }
+
+        public bool TryBoard(Game.Runtime.Actor.CharacterController cc)
+        {
+            if (collectBus == null) return false;
+            if (collectBus.BusType.ToGridType() != cc.ColorType) return false;
+            if (collectBus.RemainingCapacity <= 0) return false;
+            return collectBus.TryBoard(cc);
         }
     }
 }

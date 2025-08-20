@@ -92,6 +92,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1754539798764530706}
+  - component: {fileID: -6963330027369536636}
+  - component: {fileID: 8616828697133431057}
   m_Layer: 0
   m_Name: Bus
   m_TagString: Untagged
@@ -125,6 +127,34 @@ Transform:
   - {fileID: 6435363616071964006}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &-6963330027369536636
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1374354394154628776}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b835c3b46c8178d468e70d6fb1f2e821, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &8616828697133431057
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1374354394154628776}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bfcf3a35d4331e4787008519fadce4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  baseColor: 0
+  targetRenderer: {fileID: 7581102901557091483}
+  currentColorInfo: 
+  enableOutline: 0
 --- !u!1 &1468291130203205507
 GameObject:
   m_ObjectHideFlags: 0
@@ -552,7 +582,7 @@ GameObject:
   - component: {fileID: 6853287071735678082}
   - component: {fileID: 7581102901557091483}
   m_Layer: 0
-  m_Name: Cube.010
+  m_Name: TargetArea
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

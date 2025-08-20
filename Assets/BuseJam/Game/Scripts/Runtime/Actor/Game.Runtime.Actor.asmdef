@@ -1,6 +1,6 @@
 {
     "name": "Game.Runtime.Actor",
-    "rootNamespace": "",
+    "rootNamespace": "Game.Runtime.Actor",
     "references": [
         "GUID:44f0b6b39c573d743ab6e1aa77eb9805",
         "GUID:8ddbda857c3aee24c91ccaabe2e1c220",

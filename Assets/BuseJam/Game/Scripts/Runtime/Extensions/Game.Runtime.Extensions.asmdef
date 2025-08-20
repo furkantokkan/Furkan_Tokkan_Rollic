@@ -1,0 +1,17 @@
+{
+    "name": "Game.Runtime.Extensions",
+    "rootNamespace": "Game.Runtime.Extensions",
+    "references": [
+        "GUID:44f0b6b39c573d743ab6e1aa77eb9805",
+        "GUID:633ffa5ad72fd424598e8d895397c108"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

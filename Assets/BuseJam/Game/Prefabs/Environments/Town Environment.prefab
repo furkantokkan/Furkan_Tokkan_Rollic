@@ -157,7 +157,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 561e5069e3cec1f48a4600778e4d28fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  dock: {fileID: 4161084658902758642}
+  dock: {fileID: 840908018561747804}
   busSpawnPos: {fileID: 1924052839713930622}
   busWaitPos: {fileID: 7861269669889574917}
   busCollectPos: {fileID: 3401958327411392611}
@@ -263,26 +263,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 3005130753420856130}
     m_Modifications:
-    - target: {fileID: 4297564133705366778, guid: bd2b9d0d42400c540b6eba6892b6c071,
-        type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5355214491587865344, guid: bd2b9d0d42400c540b6eba6892b6c071,
-        type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5769876287201096609, guid: bd2b9d0d42400c540b6eba6892b6c071,
-        type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6194113562454753045, guid: bd2b9d0d42400c540b6eba6892b6c071,
-        type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 6442794365315082479, guid: bd2b9d0d42400c540b6eba6892b6c071,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -333,60 +313,34 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 7596929669412304975, guid: bd2b9d0d42400c540b6eba6892b6c071,
-        type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 7721032450869637657, guid: bd2b9d0d42400c540b6eba6892b6c071,
         type: 3}
       propertyPath: m_Name
       value: Dock
       objectReference: {fileID: 0}
-    - target: {fileID: 8605832230766826475, guid: bd2b9d0d42400c540b6eba6892b6c071,
-        type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8860831327792430792, guid: bd2b9d0d42400c540b6eba6892b6c071,
-        type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 7721032450869637657, guid: bd2b9d0d42400c540b6eba6892b6c071,
-        type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 4161084658902758642}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: bd2b9d0d42400c540b6eba6892b6c071, type: 3}
+--- !u!114 &840908018561747804 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 974950647386370144, guid: bd2b9d0d42400c540b6eba6892b6c071,
+    type: 3}
+  m_PrefabInstance: {fileID: 444793212476259132}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3754cfaf3e0a60c499e0202f6b41e6d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!4 &6864996865853133779 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 6442794365315082479, guid: bd2b9d0d42400c540b6eba6892b6c071,
     type: 3}
   m_PrefabInstance: {fileID: 444793212476259132}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &7857276164539140389 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 7721032450869637657, guid: bd2b9d0d42400c540b6eba6892b6c071,
-    type: 3}
-  m_PrefabInstance: {fileID: 444793212476259132}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &4161084658902758642
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7857276164539140389}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3754cfaf3e0a60c499e0202f6b41e6d0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  dockTiles: []
 --- !u!1001 &2026010561476141321
 PrefabInstance:
   m_ObjectHideFlags: 0

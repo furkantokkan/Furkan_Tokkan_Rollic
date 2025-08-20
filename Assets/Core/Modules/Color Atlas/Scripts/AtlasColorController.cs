@@ -6,6 +6,7 @@ namespace Core.Runtime.ColorAtlas
     public class AtlasColorController : MonoBehaviour
     {
         [SerializeField] private BaseColor baseColor = BaseColor.Red;
+        [SerializeField] private Renderer targetRenderer;
 
         [SerializeField, ReadOnly] private string currentColorInfo;
 
@@ -38,7 +39,15 @@ namespace Core.Runtime.ColorAtlas
 
         private void Awake()
         {
-            if (!TryGetComponent(out objectRenderer)) objectRenderer = GetComponentInChildren<Renderer>();
+            if (targetRenderer != null)
+            {
+                objectRenderer = targetRenderer;
+            }
+            else
+            {
+                objectRenderer = GetComponentInChildren<Renderer>();
+            }
+
             if (propertyBlock == null) propertyBlock = new MaterialPropertyBlock();
         }
 

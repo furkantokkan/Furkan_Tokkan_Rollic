@@ -1,72 +1,72 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Game.Runtime.Gameplay;
+using Core.Runtime.Utilities;
 
 namespace Game.Runtime.EnviromentSystem
 {
     public class DockController : MonoBehaviour
     {
-        [SerializeField] private Transform[] dockTiles;
+        [SerializeField] Transform[] dockTiles;
 
-        readonly List<GridType> colorByIndex = new List<GridType>();
+        readonly List<Transform> slots = new List<Transform>();
         readonly List<bool> occupied = new List<bool>();
+        readonly List<GridType> colors = new List<GridType>();
 
         void Awake()
         {
-            colorByIndex.Clear();
-            occupied.Clear();
             if (dockTiles == null) dockTiles = new Transform[0];
-            for (int i = 0; i < dockTiles.Length; i++)
+            slots.Clear();
+            slots.AddRange(dockTiles);
+            slots.Sort((a, b) => a.position.x.CompareTo(b.position.x));
+            occupied.Clear();
+            colors.Clear();
+            for (int i = 0; i < slots.Count; i++)
             {
-                colorByIndex.Add(GridType.Empty);
                 occupied.Add(false);
+                colors.Add(GridType.Empty);
             }
         }
 
-        public int Capacity => dockTiles != null ? dockTiles.Length : 0;
-
-        public bool TryReserveSpot(GridType color, out int index, out Vector3 worldPos)
+        public bool TryReserveSpot(GridType color, out int index, out Vector3 world)
         {
-            index = -1; worldPos = Vector3.zero;
-            if (dockTiles == null || dockTiles.Length == 0) return false;
-
-            for (int i = 0; i < dockTiles.Length; i++)
+            index = -1;
+            world = Vector3.zero;
+            for (int i = 0; i < slots.Count; i++)
             {
-                if (!occupied[i])
-                {
-                    occupied[i] = true;
-                    colorByIndex[i] = color;
-                    index = i;
-                    worldPos = dockTiles[i].position;
-                    return true;
-                }
+                if (occupied[i]) continue;
+                occupied[i] = true;
+                colors[i] = color;
+                index = i;
+                world = slots[i].position;
+                DebugManager.Log($"[Dock] Reserve idx:{i} color:{color}", DebugManager.MessageType.Log, slots[i]);
+                return true;
             }
             return false;
         }
 
         public void FreeSpot(int index)
         {
-            if (index < 0 || dockTiles == null || index >= dockTiles.Length) return;
+            if (index < 0 || index >= occupied.Count) return;
             occupied[index] = false;
-            colorByIndex[index] = GridType.Empty;
+            colors[index] = GridType.Empty;
+            DebugManager.Log($"[Dock] Free idx:{index}", DebugManager.MessageType.Log);
         }
 
         public bool IsFull()
         {
-            if (dockTiles == null || dockTiles.Length == 0) return false;
-            for (int i = 0; i < dockTiles.Length; i++)
+            for (int i = 0; i < occupied.Count; i++)
                 if (!occupied[i]) return false;
             return true;
         }
 
         public IEnumerable<int> OccupiedIndicesWithColor(GridType color)
         {
-            if (dockTiles == null) yield break;
-            for (int i = 0; i < dockTiles.Length; i++)
-                if (occupied[i] && colorByIndex[i] == color) yield return i;
+            for (int i = 0; i < slots.Count; i++)
+                if (occupied[i] && colors[i] == color)
+                    yield return i;
         }
 
-        public Vector3 GetWorldPos(int index) =>
-            dockTiles != null && index >= 0 && index < dockTiles.Length ? dockTiles[index].position : Vector3.zero;
+        public Vector3 GetWorldPos(int index) => slots[index].position;
     }
 }

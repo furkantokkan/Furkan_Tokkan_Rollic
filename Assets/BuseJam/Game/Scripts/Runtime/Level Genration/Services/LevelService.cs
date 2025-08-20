@@ -1,10 +1,12 @@
+using Core;
+using Core.Runtime.Utilities;
 using Core.ServiceLocator;
 using Game.Runtime.EnviromentSystem;
 using Game.Runtime.Gameplay;
 using Sirenix.OdinInspector;
 using System.Collections.Generic;
+using UniRx;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace Game.Runtime.Level
 {
@@ -27,16 +29,12 @@ namespace Game.Runtime.Level
         private List<Vector2Int> lastPath;
         private HashSet<Vector2Int> lastExplored;
 
-        private EnvironmentController environmentController;
-
         public GridType[,] CurrentGrid => grid;
         public int Width => width;
         public int Height => height;
 
         void Start()
         {
-            SpawnEnvironmentAtZero();
-
             if (autoLoadDebugOnStart && debugLevelData != null)
                 LoadFromLevelData(debugLevelData);
         }
@@ -59,17 +57,13 @@ namespace Game.Runtime.Level
         [Button("Clear Debug Level")]
         void ClearRenderedLevel()
         {
-            grid = null;
-            width = 0;
-            height = 0;
-            lastPath = null;
-            lastExplored = null;
-
+            grid = null; width = 0; height = 0;
+            lastPath = null; lastExplored = null;
             ResolveTileController();
-            if (tileController != null)
-                tileController.GenerateTileMap(new GridType[0, 0]);
+            if (tileController != null) tileController.GenerateTileMap(new GridType[0, 0]);
         }
 #endif
+
         public void LoadFromLevelData(LevelData data)
         {
             if (data == null) return;
@@ -79,6 +73,8 @@ namespace Game.Runtime.Level
 
             grid = tileController.BuildGridFromLevelData(data, out width, out height);
             tileController.GenerateTileMap(grid);
+
+            MessageBroker.Default.Publish(new LevelLoadedEvent(data));
         }
 
         public void LoadLevelFromDatabaseIndex(int index)
@@ -86,6 +82,22 @@ namespace Game.Runtime.Level
             if (database == null) return;
             var data = database.GetLevel(index);
             LoadFromLevelData(data);
+        }
+
+        public bool TryGetPathOnTiles(Vector2Int start, Vector2Int goal, out List<Vector2Int> path)
+        {
+            bool Walkable(Vector2Int c) => grid[c.x, c.y] == GridType.Tile;
+            var ok = Pathfinder.BFS(start, goal, width, height, Walkable, out path, out lastExplored);
+            lastPath = ok ? path : null;
+            return ok;
+        }
+
+        public bool IsCharacterClickable(Vector2Int characterCell, Vector2Int goalCell)
+        {
+            if (!InBounds(characterCell) || !InBounds(goalCell)) return false;
+            if (grid[goalCell.x, goalCell.y] != GridType.Tile) return false;
+            List<Vector2Int> p;
+            return TryGetPathOnTiles(characterCell, goalCell, out p);
         }
 
         public Vector2Int WorldToCell(Vector3 worldPos) =>
@@ -96,31 +108,17 @@ namespace Game.Runtime.Level
 
         public Vector2 CellSizeXZ => tileController != null ? tileController.CellSizeXZ : Vector2.one;
 
+        bool InBounds(Vector2Int c) => c.x >= 0 && c.y >= 0 && c.x < width && c.y < height;
+
         void ResolveTileController()
         {
-            tileController = ServiceLocator.Instance.GetService<TileController>(gameObject);
-        }
-
-        void SpawnEnvironmentAtZero()
-        {
-            if (environmentController != null) return;
-            if (environmentSkinsDatabase == null ||
-                environmentSkinsDatabase.environmentSkins == null ||
-                environmentSkinsDatabase.environmentSkins.Count == 0) return;
-
-            var skin = environmentSkinsDatabase.environmentSkins[0];
-            if (skin == null || skin.EnvironmentPrefab == null) return;
-
-            var go = Instantiate(skin.EnvironmentPrefab, Vector3.zero, Quaternion.identity);
-            environmentController = go.GetComponent<EnvironmentController>();
-
-            if (environmentController != null)
+            if (ServiceLocator.Instance != null)
             {
-                ServiceLocator.Instance.RegisterSceneService(
-                    typeof(EnvironmentController),
-                    environmentController,
-                    SceneManager.GetActiveScene());
+                var svc = ServiceLocator.Instance.GetService<TileController>(gameObject);
+                if (svc != null) { tileController = svc; return; }
             }
+            var found = FindObjectOfType<TileController>(true);
+            if (found != null) tileController = found;
         }
     }
 }
