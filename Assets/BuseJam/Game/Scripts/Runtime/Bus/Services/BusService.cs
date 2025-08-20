@@ -1,9 +1,9 @@
-﻿using Core.Runtime.Utilities;
-using Core.ServiceLocator;
+﻿using Core.ServiceLocator;
 using DG.Tweening;
-using Game.Runtime.Gameplay;
-using System.Collections.Generic;
 using Game.Runtime.Extensions;
+using Game.Runtime.Gameplay;
+using Game.Runtime.Level;
+using System.Collections.Generic;
 using UniRx;
 using UnityEngine;
 
@@ -19,7 +19,6 @@ namespace Game.Runtime.Bus
         readonly CompositeDisposable disposables = new CompositeDisposable();
 
         EnvironmentController env;
-
         BusController spawnBus, waitBus, collectBus;
         int orderIndex;
         bool bootstrapped;
@@ -30,6 +29,15 @@ namespace Game.Runtime.Bus
         {
             var sl = ServiceLocator.Instance;
             env = sl != null ? sl.GetService<EnvironmentController>(gameObject) : null;
+
+            MessageBroker.Default.Receive<LevelLoadedEvent>()
+                .Subscribe(e =>
+                {
+                    if (e.Data != null && e.Data.BusOrder != null && e.Data.BusOrder.Length > 0)
+                        SetOrder(e.Data.BusOrder);
+                    EnsureBootstrapped();
+                })
+                .AddTo(disposables);
 
             MessageBroker.Default.Receive<BusFilledEvent>()
                 .Subscribe(e => OnBusFilled(e.Bus))
@@ -45,12 +53,7 @@ namespace Game.Runtime.Bus
 
         void OnDisable() { disposables.Clear(); }
 
-        public void SetOrder(BusType[] order)
-        {
-            busOrder = order;
-            orderIndex = 0;
-        }
-
+        public void SetOrder(BusType[] order) { busOrder = order; orderIndex = 0; }
         public void EnsureBootstrapped() { if (!bootstrapped) TryBootstrap(); }
 
         void TryBootstrap()
@@ -61,7 +64,7 @@ namespace Game.Runtime.Bus
                 env = sl != null ? sl.GetService<EnvironmentController>(gameObject) : null;
                 if (env == null) return;
             }
-            if (busPrefab == null) { DebugManager.Log("[BusService] busPrefab yok", DebugManager.MessageType.Error, this); return; }
+            if (busPrefab == null) return;
             if (busOrder == null || busOrder.Length == 0) return;
 
             collectBus = SpawnBus(NextType(), env.BusCollectPos);

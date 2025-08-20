@@ -1,5 +1,6 @@
 using Core.Runtime.ColorAtlas;
 using DG.Tweening;
+using Game.Runtime.Extensions;
 using Game.Runtime.Gameplay;
 using UniRx;
 using UnityEngine;
@@ -17,7 +18,6 @@ namespace Game.Runtime.Bus
         public int Capacity => seats != null ? seats.Length : 3;
         public int Filled { get; private set; }
         public int RemainingCapacity => Mathf.Max(0, Capacity - Filled);
-        public Vector3 DoorWorld => door != null ? door.position : transform.position;
 
         AtlasColorController atlas;
 
@@ -28,33 +28,11 @@ namespace Game.Runtime.Bus
             BusType = type;
             State = BusState.Waiting;
             Filled = 0;
-            ApplyColor(type);
+            if (atlas != null) atlas.SetColor(new AtlasColor(type.ToBaseColor(), (ColorTone)13));
             ShowSeatPassengers(0);
         }
 
-        void ApplyColor(BusType type)
-        {
-            if (atlas == null) return;
-            var idx = ToAtlasVerticalIndex(type);
-            const int tone = 13;
-            atlas.SetColor(new AtlasColor((BaseColor)idx, (ColorTone)tone));
-        }
-
-        public static int ToAtlasVerticalIndex(BusType type)
-        {
-            switch (type)
-            {
-                case BusType.Red: return 1;
-                case BusType.Pink: return 2;
-                case BusType.Purple: return 3;
-                case BusType.Blue: return 5;
-                case BusType.Teal: return 6;
-                case BusType.Green: return 9;
-                case BusType.Yellow: return 11;
-                default: return 1;
-            }
-        }
-
+        public Vector3 DoorWorld => door != null ? door.position : transform.position;
         public void SetState(BusState s) { State = s; }
 
         public Tween MoveTo(Vector3 worldPos)
