@@ -1,7 +1,6 @@
-using Core.Runtime.Utilities;
+using Core.ServiceLocator;
 using Game.Runtime.EnviromentSystem;
 using Game.Runtime.Gameplay;
-using Game.Runtime.Save;
 using UniRx;
 using UnityEngine;
 
@@ -9,6 +8,9 @@ namespace Game.Runtime.Level
 {
     public sealed class LevelService : MonoBehaviour
     {
+        private const string PREFS_CURRENT_LEVEL = "level.current_index";
+        private const int DEFAULT_LEVEL_INDEX = 0;
+
         [Header("References")]
         [SerializeField] private LevelDatabase database;
         [SerializeField] private TileData tileData;
@@ -18,8 +20,10 @@ namespace Game.Runtime.Level
         [SerializeField] private LevelData debugLevelData;
         [SerializeField] private bool autoLoadDebugOnStart = false;
 
-        private TileService tileController;
+        private TileService tileService;
         private EnvironmentController env;
+
+        private readonly CompositeDisposable disposables = new CompositeDisposable();
 
         private int currentLevelIndex = -1;
         public int CurrentLevelIndex => currentLevelIndex;
@@ -31,10 +35,9 @@ namespace Game.Runtime.Level
 
         private void Awake()
         {
-            tileController = GetComponentInChildren<TileService>();
-            if (tileController && database && tileData)
-                tileController.Initialize(database, tileData);
-
+            tileService = ServiceLocator.Instance.GetService<TileService>(gameObject);
+            if (tileService && database && tileData)
+                tileService.Initialize(database, tileData);
             SpawnEnvironment();
         }
 
@@ -42,8 +45,55 @@ namespace Game.Runtime.Level
         {
 #if UNITY_EDITOR
             if (autoLoadDebugOnStart && debugLevelData != null)
+            {
                 LoadFromLevelData(debugLevelData);
+                return;
+            }
 #endif
+            int saved = PlayerPrefs.GetInt(PREFS_CURRENT_LEVEL, DEFAULT_LEVEL_INDEX);
+            LoadLevelFromDatabaseIndex(saved);
+        }
+
+        private void OnEnable()
+        {
+            MessageBroker.Default.Receive<NextLevelEvent>()
+                .Subscribe(_ =>
+                {
+                    if (database == null || database.Levels == null || database.Levels.Length == 0) return;
+                    var next = CurrentLevelIndex + 1;
+                    if (next >= database.Levels.Length) next = 0;
+                    LoadLevelFromDatabaseIndex(next);
+                })
+                .AddTo(disposables);
+
+            MessageBroker.Default.Receive<RestartLevelEvent>()
+                .Subscribe(_ =>
+                {
+                    if (database == null || database.Levels == null || database.Levels.Length == 0) return;
+                    var idx = Mathf.Clamp(CurrentLevelIndex, 0, database.Levels.Length - 1);
+                    LoadLevelFromDatabaseIndex(idx);
+                })
+                .AddTo(disposables);
+        }
+
+        private void OnDisable()
+        {
+            disposables.Clear();
+        }
+
+        private void OnDestroy()
+        {
+            disposables.Dispose();
+        }
+
+        private void OnApplicationPause(bool pause)
+        {
+            if (pause) PlayerPrefs.Save();
+        }
+
+        private void OnApplicationQuit()
+        {
+            PlayerPrefs.Save();
         }
 
         private void SpawnEnvironment()
@@ -59,35 +109,34 @@ namespace Game.Runtime.Level
 
             var go = Instantiate(skin.EnvironmentPrefab, Vector3.zero, Quaternion.identity);
             env = go.GetComponent<EnvironmentController>();
+            ServiceLocator.Instance.RegisterSceneService(typeof(EnvironmentController), env, gameObject.scene);
+
         }
 
         public void LoadFromLevelData(LevelData data)
         {
-            if (!data || !tileController) return;
+            if (!data || !tileService) return;
 
-            if (!tileController.IsInitialized && database && tileData)
-                tileController.Initialize(database, tileData);
+            if (!tileService.IsInitialized && database && tileData)
+                tileService.Initialize(database, tileData);
 
             if (database != null)
             {
                 int idx = database.GetIndex(data);
-                if (idx >= 0) currentLevelIndex = idx;
-            }
-
-            GridType[,] map = tileController.BuildGridFromLevelData(data);
-
-            if (SaveManager.IsLoaded.Value && data != debugLevelData)
-            {
-                var prog = SaveManager.GetSave<LevelProgressSave>("progress");
-                if (prog != null && prog.hasInProgress && prog.lastLevelIndex == currentLevelIndex)
+                if (idx >= 0)
                 {
-                    if (prog.TryLoadGrid(currentLevelIndex, out var saved))
-                        map = saved;
+                    currentLevelIndex = idx;
+#if UNITY_EDITOR
+                    if (data != debugLevelData)
+                        SaveCurrentLevelIndex();
+#else
+                    SaveCurrentLevelIndex();
+#endif
                 }
             }
 
-            tileController.GenerateTileMap(map);
-
+            GridType[,] map = tileService.BuildGridFromLevelData(data);
+            tileService.GenerateTileMap(map);
             MessageBroker.Default.Publish(new LevelLoadedEvent(data));
         }
 
@@ -96,21 +145,15 @@ namespace Game.Runtime.Level
             if (!database) return;
             var data = database.GetLevel(index);
             currentLevelIndex = index;
+            SaveCurrentLevelIndex();
             LoadFromLevelData(data);
         }
 
-        public bool TryGetCurrentMap(out GridType[,] copy)
+        private void SaveCurrentLevelIndex()
         {
-            copy = null;
-            if (tileController == null || tileController.Map == null) return false;
-
-            var src = tileController.Map;
-            int w = src.GetLength(0), h = src.GetLength(1);
-            copy = new GridType[w, h];
-            for (int x = 0; x < w; x++)
-                for (int y = 0; y < h; y++)
-                    copy[x, y] = src[x, y];
-            return true;
+            if (currentLevelIndex < 0) return;
+            PlayerPrefs.SetInt(PREFS_CURRENT_LEVEL, currentLevelIndex);
         }
+
     }
 }

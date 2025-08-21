@@ -22,7 +22,10 @@ namespace Game.Runtime.Bus
 
         BusController spawnBus, waitBus, collectBus;
         int orderIndex;
+        int totalBuses;
+        int departedCount;
         bool bootstrapped;
+        bool finishPublished;
 
         public BusController CurrentCollectBus => collectBus;
 
@@ -42,6 +45,9 @@ namespace Game.Runtime.Bus
                     {
                         busOrder = e.Data.BusOrder;
                         orderIndex = 0;
+                        totalBuses = busOrder.Length;
+                        departedCount = 0;
+                        finishPublished = false;
                     }
                     EnsureBootstrapped();
                 })
@@ -70,17 +76,27 @@ namespace Game.Runtime.Bus
             if (busPrefab == null) return;
             if (busOrder == null || busOrder.Length == 0) return;
 
-            collectBus = SpawnBus(NextType(), env.BusCollectPos);
-            collectBus.SetState(BusState.Collecting);
-            MessageBroker.Default.Publish(new BusArrivedEvent(collectBus.BusType, boardingCell));
+            if (TryGetNextType(out var t1))
+            {
+                collectBus = SpawnBus(t1, env.BusCollectPos);
+                collectBus.SetState(BusState.Collecting);
+                MessageBroker.Default.Publish(new BusArrivedEvent(collectBus.BusType, boardingCell));
+            }
 
-            waitBus = SpawnBus(NextType(), env.BusWaitPos);
-            waitBus.SetState(BusState.Waiting);
+            if (TryGetNextType(out var t2))
+            {
+                waitBus = SpawnBus(t2, env.BusWaitPos);
+                waitBus.SetState(BusState.Waiting);
+            }
 
-            spawnBus = SpawnBus(NextType(), env.BusSpawnPos);
-            spawnBus.SetState(BusState.Waiting);
+            if (TryGetNextType(out var t3))
+            {
+                spawnBus = SpawnBus(t3, env.BusSpawnPos);
+                spawnBus.SetState(BusState.Waiting);
+            }
 
             bootstrapped = true;
+            TryFinish();
         }
 
         void OnBusFilled(BusController bus)
@@ -95,7 +111,9 @@ namespace Game.Runtime.Bus
                 leaving.ReleasePassengersToPool();
                 Despawn(leaving);
                 if (collectBus == leaving) collectBus = null;
+                departedCount++;
                 PromoteQueue();
+                TryFinish();
             });
         }
 
@@ -123,8 +141,11 @@ namespace Game.Runtime.Bus
                 });
             }
 
-            spawnBus = SpawnBus(NextType(), env.BusSpawnPos);
-            spawnBus.SetState(BusState.Waiting);
+            if (TryGetNextType(out var nextType))
+            {
+                spawnBus = SpawnBus(nextType, env.BusSpawnPos);
+                spawnBus.SetState(BusState.Waiting);
+            }
         }
 
         BusController SpawnBus(BusType type, Vector3 pos)
@@ -143,11 +164,24 @@ namespace Game.Runtime.Bus
             pool.Enqueue(b);
         }
 
-        BusType NextType()
+        bool TryGetNextType(out BusType type)
         {
-            var t = busOrder[orderIndex % busOrder.Length];
+            type = default;
+            if (busOrder == null) return false;
+            if (orderIndex >= busOrder.Length) return false;
+            type = busOrder[orderIndex];
             orderIndex++;
-            return t;
+            return true;
+        }
+
+        void TryFinish()
+        {
+            if (finishPublished) return;
+            if (departedCount >= totalBuses && collectBus == null && waitBus == null && spawnBus == null)
+            {
+                finishPublished = true;
+                MessageBroker.Default.Publish(new BusFinishEvent());
+            }
         }
 
         public bool TryBoard(Game.Runtime.Actor.CharacterController cc)

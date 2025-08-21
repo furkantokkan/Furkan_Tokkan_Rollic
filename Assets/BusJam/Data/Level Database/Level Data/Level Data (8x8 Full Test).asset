@@ -306,4 +306,4 @@ MonoBehaviour:
       x: 1
       y: 5
     characterStatusType: 0
-  busOrder: 06000000000000000200000004000000
+  busOrder: 0400000000000000
