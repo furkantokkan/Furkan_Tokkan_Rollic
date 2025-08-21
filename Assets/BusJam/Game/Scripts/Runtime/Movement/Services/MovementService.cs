@@ -20,12 +20,12 @@ namespace Game.Runtime.Movement
         [SerializeField] float lookTurnSpeed = 10f;
 
         TileService tileService;
-        EnvironmentController environment;
-        BusService busService;
+        EnvironmentController env;
+        BusService bus;
 
-        readonly Dictionary<CharacterController, Coroutine> runningCoroutines = new();
+        readonly Dictionary<CharacterController, Coroutine> running = new();
         readonly Dictionary<CharacterController, MoveJob> jobs = new();
-        readonly HashSet<CharacterController> assignedPassengers = new();
+        readonly HashSet<CharacterController> reservedForBus = new();
 
         readonly Dictionary<int, CharacterController> dockedByIndex = new();
         readonly Dictionary<int, Quaternion> dockRotByIndex = new();
@@ -35,38 +35,8 @@ namespace Game.Runtime.Movement
         void Awake()
         {
             ResolveServices();
-
-            MessageBroker.Default.Receive<CharacterClickedEvent>()
-                .Subscribe(e => OnCharacterClicked(e.Character))
-                .AddTo(cd);
-
-            MessageBroker.Default.Receive<BusArrivedEvent>()
-                .Subscribe(e => OnBusArrived(e.BusType))
-                .AddTo(cd);
-
-            MessageBroker.Default.Receive<BusFilledEvent>()
-                .Subscribe(_ => OnBusFilledOrDeparted())
-                .AddTo(cd);
-
-            MessageBroker.Default.Receive<BusDepartedEvent>()
-                .Subscribe(_ => OnBusFilledOrDeparted())
-                .AddTo(cd);
-
-            MessageBroker.Default.Receive<NextLevelEvent>()
-                .Subscribe(_ => HardReset())
-                .AddTo(cd);
-
-            MessageBroker.Default.Receive<RestartLevelEvent>()
-                .Subscribe(_ => HardReset())
-                .AddTo(cd);
-
-            MessageBroker.Default.Receive<LevelLoadedEvent>()
-                .Subscribe(_ =>
-                {
-                    ResolveServices();
-                    HardReset();
-                })
-                .AddTo(cd);
+            SubscribeInputAndBus();
+            SubscribeResets();
         }
 
         void OnDisable()
@@ -78,385 +48,330 @@ namespace Game.Runtime.Movement
         void ResolveServices()
         {
             var sl = ServiceLocator.Instance;
-            if (sl != null)
-            {
-                tileService = sl.GetService<TileService>(gameObject);
-                environment = sl.GetService<EnvironmentController>(gameObject);
-                busService = sl.GetService<BusService>(gameObject);
-            }
+            if (sl == null) return;
+            tileService = sl.GetService<TileService>(gameObject);
+            env = sl.GetService<EnvironmentController>(gameObject);
+            bus = sl.GetService<BusService>(gameObject);
+        }
+
+        void SubscribeInputAndBus()
+        {
+            MessageBroker.Default.Receive<CharacterClickedEvent>().Subscribe(e => OnClicked(e.Character)).AddTo(cd);
+            MessageBroker.Default.Receive<BusArrivedEvent>().Subscribe(e => OnBusArrived(e.BusType)).AddTo(cd);
+            MessageBroker.Default.Receive<BusFilledEvent>().Subscribe(_ => OnBusFilledOrDeparted()).AddTo(cd);
+            MessageBroker.Default.Receive<BusDepartedEvent>().Subscribe(_ => OnBusFilledOrDeparted()).AddTo(cd);
+        }
+
+        void SubscribeResets()
+        {
+            Observable.Merge(
+                MessageBroker.Default.Receive<RestartLevelEvent>().AsUnitObservable(),
+                MessageBroker.Default.Receive<NextLevelEvent>().AsUnitObservable(),
+                MessageBroker.Default.Receive<LevelLoadedEvent>().Do(_ => ResolveServices()).AsUnitObservable()
+            ).Subscribe(_ => HardReset()).AddTo(cd);
         }
 
         void HardReset()
         {
-            foreach (var kv in runningCoroutines)
-                if (kv.Value != null) StopCoroutine(kv.Value);
-            runningCoroutines.Clear();
-
-            foreach (var kv in jobs)
-            {
-                var ch = kv.Key;
-                if (ch != null)
-                {
-                    ch.IsMoving = false;
-                    ch.PlayIdle();
-                }
-            }
+            foreach (var kv in running) if (kv.Value != null) StopCoroutine(kv.Value);
+            running.Clear();
+            foreach (var kv in jobs) SafeIdle(kv.Key);
             jobs.Clear();
-            assignedPassengers.Clear();
+            reservedForBus.Clear();
             dockedByIndex.Clear();
             dockRotByIndex.Clear();
-
-            if (environment != null && environment.Dock != null)
-                environment.Dock.ResetAll();
+            if (env?.Dock != null) env.Dock.ResetAll();
         }
 
-        bool IsClickable(CharacterController character)
+        static void SafeIdle(CharacterController ch)
         {
-            if (character == null || character.IsMoving) return false;
-            if (jobs.TryGetValue(character, out var job) && job.Target == MoveTarget.Dock) return false;
-            return true;
+            if (ch == null) return;
+            ch.IsMoving = false;
+            ch.PlayIdle();
         }
 
-        bool CanReserveSeatForCurrentBus(CharacterController character)
+        bool IsClickable(CharacterController ch)
         {
-            var bus = busService != null ? busService.CurrentCollectBus : null;
-            if (bus == null) return false;
-            if (character.ColorType != bus.BusType.ToGridType()) return false;
-            if (assignedPassengers.Contains(character)) return false;
-
-            var seatsToFill = bus.Capacity - bus.Filled - assignedPassengers.Count;
-            return seatsToFill > 0;
+            if (ch == null || ch.IsMoving) return false;
+            return !(jobs.TryGetValue(ch, out var j) && j.Target == MoveTarget.Dock);
         }
 
-        void OnCharacterClicked(CharacterController character)
+        int FrontRowY()
         {
-            if (character == null) return;
-            if (tileService == null || tileService.Map == null) { ResolveServices(); if (tileService == null || tileService.Map == null) return; }
-            if (environment == null || environment.Dock == null) { ResolveServices(); if (environment == null || environment.Dock == null) return; }
+            if (tileService?.Map == null) return -1;
+            if (tileService.FrontRowY >= 0) return tileService.FrontRowY;
+            int front = -1;
+            for (int y = 0; y < tileService.MapHeight; y++)
+                for (int x = 0; x < tileService.MapWidth; x++)
+                    if (tileService.IsTile(new Vector2Int(x, y))) { front = y; break; }
+            return front;
+        }
 
-            if (!IsClickable(character)) return;
-            if (!CanReachFrontRow(character.CurrentCell)) return;
+        bool Walkable(Vector2Int c, Vector2Int start) =>
+            tileService.InBounds(c) &&
+            tileService.IsTile(c) &&
+            (!tileService.IsCellOccupied(c) || c == start);
 
-            if (CanReserveSeatForCurrentBus(character))
+        bool CanReachFrontRow(Vector2Int start)
+        {
+            int fy = FrontRowY(); if (fy < 0) return false;
+            return Pathfinder.HasPath(start, c => c.y == fy && Walkable(c, start), Pathfinder.Neighbors4, c => Walkable(c, start));
+        }
+
+        bool TryPathToFrontRow(Vector2Int start, out List<Vector2Int> path)
+        {
+            path = null;
+            int fy = FrontRowY(); if (fy < 0) return false;
+            return Pathfinder.TryBFS(start, c => c.y == fy && Walkable(c, start), Pathfinder.Neighbors4, c => Walkable(c, start), out path);
+        }
+
+        int SeatsToFill()
+        {
+            var b = bus?.CurrentCollectBus;
+            if (b == null) return 0;
+            return b.Capacity - b.Filled - reservedForBus.Count;
+        }
+
+        bool CanReserveSeat(CharacterController ch)
+        {
+            var b = bus?.CurrentCollectBus;
+            if (b == null) return false;
+            if (ch.ColorType != b.BusType.ToGridType()) return false;
+            if (reservedForBus.Contains(ch)) return false;
+            return SeatsToFill() > 0;
+        }
+
+        void StartMove(CharacterController ch, MoveTarget target, int dockIndex, Vector3 world)
+        {
+            if (ch == null) return;
+            if (running.TryGetValue(ch, out var co) && co != null) StopCoroutine(co);
+            running.Remove(ch);
+            if (!jobs.TryGetValue(ch, out var job)) jobs[ch] = job = new MoveJob();
+            job.Target = target;
+            job.DockIndex = dockIndex;
+            job.IsDocked = false;
+            running[ch] = StartCoroutine(MoveRoutine(ch, job, world));
+        }
+
+        CharacterController FindDockedAt(int dockIndex)
+        {
+            if (dockedByIndex.TryGetValue(dockIndex, out var ch) && ch != null) return ch;
+            foreach (var kv in jobs)
             {
-                assignedPassengers.Add(character);
-                var door = busService.CurrentCollectBus.DoorWorld;
-                StartMoveTo(character, MoveTarget.Bus, -1, door);
+                var j = kv.Value;
+                if (j.Target == MoveTarget.Dock && j.IsDocked && j.DockIndex == dockIndex) return kv.Key;
+            }
+            return null;
+        }
+
+        void FreeDockIndex(int dockIndex)
+        {
+            dockedByIndex.Remove(dockIndex);
+            dockRotByIndex.Remove(dockIndex);
+            env?.Dock?.FreeSpot(dockIndex);
+        }
+
+        void OnClicked(CharacterController ch)
+        {
+            if (ch == null || tileService?.Map == null || env?.Dock == null) { ResolveServices(); if (tileService?.Map == null || env?.Dock == null) return; }
+            if (!IsClickable(ch)) return;
+            if (!CanReachFrontRow(ch.CurrentCell)) return;
+
+            if (CanReserveSeat(ch))
+            {
+                reservedForBus.Add(ch);
+                StartMove(ch, MoveTarget.Bus, -1, bus.CurrentCollectBus.DoorWorld);
                 return;
             }
 
-            if (environment.Dock.TryReserveSpot(character.ColorType, out var dockIndex, out var dockWorld, out var dockRot))
+            if (env.Dock.TryReserveSpot(ch.ColorType, out var idx, out var world, out var rot))
             {
-                dockRotByIndex[dockIndex] = dockRot;
-                StartMoveTo(character, MoveTarget.Dock, dockIndex, dockWorld);
+                dockRotByIndex[idx] = rot;
+                StartMove(ch, MoveTarget.Dock, idx, world);
             }
         }
 
-        void OnBusArrived(BusType busType)
+        void OnBusArrived(BusType t)
         {
-            if (busService == null || environment == null || environment.Dock == null) { ResolveServices(); if (busService == null || environment == null || environment.Dock == null) return; }
-            var bus = busService.CurrentCollectBus;
-            if (bus == null) return;
+            if (bus == null || env?.Dock == null) { ResolveServices(); if (bus == null || env?.Dock == null) return; }
+            var b = bus.CurrentCollectBus; if (b == null) return;
 
-            var want = busType.ToGridType();
-            var seatsToFill = bus.Capacity - bus.Filled - assignedPassengers.Count;
-            if (seatsToFill <= 0) return;
+            int seats = SeatsToFill();
+            if (seats <= 0) return;
 
-            var indices = new List<int>(environment.Dock.OccupiedIndicesWithColor(want));
-            foreach (var dockIndex in indices)
+            foreach (var dockIndex in new List<int>(env.Dock.OccupiedIndicesWithColor(t.ToGridType())))
             {
-                if (seatsToFill <= 0) break;
-
-                CharacterController chosen = null;
-                dockedByIndex.TryGetValue(dockIndex, out chosen);
-                if (chosen == null)
-                {
-                    foreach (var kv in jobs)
-                    {
-                        var job = kv.Value;
-                        if (job.Target == MoveTarget.Dock && job.IsDocked && job.DockIndex == dockIndex)
-                        { chosen = kv.Key; break; }
-                    }
-                }
+                if (seats <= 0) break;
+                var chosen = FindDockedAt(dockIndex);
                 if (chosen == null) continue;
 
-                if (!assignedPassengers.Contains(chosen))
+                if (!reservedForBus.Contains(chosen))
                 {
-                    assignedPassengers.Add(chosen);
-                    seatsToFill--;
+                    reservedForBus.Add(chosen);
+                    seats--;
                 }
 
-                dockedByIndex.Remove(dockIndex);
-                dockRotByIndex.Remove(dockIndex);
-                environment.Dock.FreeSpot(dockIndex);
-                StartMoveTo(chosen, MoveTarget.Bus, -1, bus.DoorWorld);
+                FreeDockIndex(dockIndex);
+                StartMove(chosen, MoveTarget.Bus, -1, b.DoorWorld);
             }
         }
 
         void OnBusFilledOrDeparted()
         {
-            if (assignedPassengers.Count == 0) return;
-            var leftovers = new List<CharacterController>(assignedPassengers);
-            assignedPassengers.Clear();
+            if (reservedForBus.Count == 0) return;
+            var leftovers = new List<CharacterController>(reservedForBus);
+            reservedForBus.Clear();
 
-            foreach (var character in leftovers)
+            foreach (var ch in leftovers)
             {
-                if (character == null) continue;
-                if (character.transform.GetComponentInParent<BusController>() != null) continue;
+                if (ch == null) continue;
+                if (ch.transform.GetComponentInParent<BusController>() != null) continue;
 
-                if (environment != null && environment.Dock != null &&
-                    environment.Dock.TryReserveSpot(character.ColorType, out var idx, out var world, out var rot))
+                if (env?.Dock != null && env.Dock.TryReserveSpot(ch.ColorType, out var idx, out var world, out var rot))
                 {
                     dockRotByIndex[idx] = rot;
-                    StartMoveTo(character, MoveTarget.Dock, idx, world);
+                    StartMove(ch, MoveTarget.Dock, idx, world);
                 }
             }
         }
 
-        void StartMoveTo(CharacterController character, MoveTarget target, int dockIndex, Vector3 world)
+        IEnumerator MoveRoutine(CharacterController ch, MoveJob job, Vector3 worldTarget)
         {
-            if (character == null) return;
+            if (ch == null || tileService?.Map == null) yield break;
 
-            if (runningCoroutines.TryGetValue(character, out var co)) { if (co != null) StopCoroutine(co); runningCoroutines.Remove(character); }
+            ch.IsMoving = true;
+            ch.PlayRun();
 
-            if (!jobs.TryGetValue(character, out var job)) jobs[character] = job = new MoveJob();
-            job.Target = target;
-            job.DockIndex = dockIndex;
-            job.IsDocked = false;
+            var start = ch.CurrentCell;
+            if (!TryPathToFrontRow(start, out var path)) { Abort(ch); yield break; }
+            if (path != null && path.Count > 1) yield return MoveAlongPath(ch, path, start);
 
-            var c = StartCoroutine(MoveRoutine(character, job, world));
-            runningCoroutines[character] = c;
-        }
+            if (tileService?.Map == null) { Abort(ch); yield break; }
+            tileService.SetOccupant(ch.CurrentCell, null);
 
-        int GetFrontRowY()
-        {
-            if (tileService == null || tileService.Map == null) return -1;
-            if (tileService.FrontRowY >= 0) return tileService.FrontRowY;
+            var dockRot = Quaternion.identity;
+            if (job.Target == MoveTarget.Dock && job.DockIndex >= 0 && dockRotByIndex.TryGetValue(job.DockIndex, out var r)) dockRot = r;
 
-            int front = -1;
-            for (int y = 0; y < tileService.MapHeight; y++)
+            yield return MoveToTarget(ch, job, worldTarget, dockRot);
+            if (job.Target == MoveTarget.Dock && job.IsDocked) yield break;
+
+            var boarded = (job.Target == MoveTarget.Bus && bus != null) && bus.TryBoard(ch);
+            if (boarded) reservedForBus.Remove(ch);
+            else
             {
-                for (int x = 0; x < tileService.MapWidth; x++)
-                    if (tileService.IsTile(new Vector2Int(x, y))) { front = y; break; }
-            }
-            return front;
-        }
-
-        bool CanReachFrontRow(Vector2Int start)
-        {
-            if (tileService == null || tileService.Map == null) return false;
-            int frontY = GetFrontRowY(); if (frontY < 0) return false;
-
-            bool Walkable(Vector2Int c) =>
-                tileService.InBounds(c) &&
-                tileService.IsTile(c) &&
-                (!tileService.IsCellOccupied(c) || c == start);
-
-            return Pathfinder.HasPath(
-                start,
-                c => c.y == frontY && Walkable(c),
-                Pathfinder.Neighbors4,
-                Walkable
-            );
-        }
-
-        bool TryBuildPathToFrontRow(Vector2Int start, out List<Vector2Int> path)
-        {
-            path = null;
-            if (tileService == null || tileService.Map == null) return false;
-            int frontY = GetFrontRowY(); if (frontY < 0) return false;
-
-            bool Walkable(Vector2Int c) =>
-                tileService.InBounds(c) &&
-                tileService.IsTile(c) &&
-                (!tileService.IsCellOccupied(c) || c == start);
-
-            return Pathfinder.TryBFS(
-                start,
-                c => c.y == frontY && Walkable(c),
-                Pathfinder.Neighbors4,
-                Walkable,
-                out path
-            );
-        }
-
-        IEnumerator MoveRoutine(CharacterController character, MoveJob job, Vector3 worldTarget)
-        {
-            if (character == null) yield break;
-
-            character.IsMoving = true;
-            character.PlayRun();
-
-            if (tileService == null || tileService.Map == null) { Abort(character); yield break; }
-
-            var start = character.CurrentCell;
-
-            if (!TryBuildPathToFrontRow(start, out var path)) { Abort(character); yield break; }
-
-            if (path != null && path.Count > 1)
-            {
-                for (int i = 1; i < path.Count; i++)
+                if (env?.Dock != null && env.Dock.TryReserveSpot(ch.ColorType, out var idx, out var world, out var rot2))
                 {
-                    if (tileService == null || tileService.Map == null) { Abort(character); yield break; }
-
-                    var from = (i == 1) ? start : path[i - 1];
-                    var to = path[i];
-
-                    var a = tileService.CellToWorldCenter(from);
-                    var b = tileService.CellToWorldCenter(to);
-
-                    if (tileService.InBounds(from) && tileService.InBounds(to))
-                    {
-                        tileService.MoveOccupant(from, to);
-                        character.CurrentCell = to;
-                    }
-
-                    float t = 0f;
-                    while (t < 1f)
-                    {
-                        t += Time.deltaTime * moveSpeed;
-                        var pos = Vector3.Lerp(a, b, t);
-                        character.transform.position = pos;
-
-                        var dir = (b - a);
-                        dir.y = 0f;
-                        if (dir.sqrMagnitude > 0.0001f)
-                        {
-                            var targetRot = Quaternion.LookRotation(dir.normalized, Vector3.up);
-                            character.transform.rotation = Quaternion.Slerp(character.transform.rotation, targetRot, Time.deltaTime * lookTurnSpeed);
-                        }
-
-                        yield return null;
-                    }
+                    dockRotByIndex[idx] = rot2;
+                    StartMove(ch, MoveTarget.Dock, idx, world);
+                    running.Remove(ch);
+                    yield break;
                 }
+                ch.PlayIdle();
+                jobs.Remove(ch);
             }
 
-            if (tileService == null || tileService.Map == null) { Abort(character); yield break; }
-            tileService.SetOccupant(character.CurrentCell, null);
+            running.Remove(ch);
+            ch.IsMoving = false;
+        }
 
-            var posEnd = worldTarget;
+        IEnumerator MoveAlongPath(CharacterController ch, List<Vector2Int> path, Vector2Int start)
+        {
+            for (int i = 1; i < path.Count; i++)
+            {
+                if (tileService?.Map == null) yield break;
+
+                var from = (i == 1) ? start : path[i - 1];
+                var to = path[i];
+
+                var a = tileService.CellToWorldCenter(from);
+                var b = tileService.CellToWorldCenter(to);
+
+                if (tileService.InBounds(from) && tileService.InBounds(to))
+                {
+                    tileService.MoveOccupant(from, to);
+                    ch.CurrentCell = to;
+                }
+
+                float t = 0f;
+                while (t < 1f)
+                {
+                    t += Time.deltaTime * moveSpeed;
+                    var pos = Vector3.Lerp(a, b, t);
+                    ApplyMove(ch, pos, b - a);
+                    yield return null;
+                }
+            }
+        }
+
+        IEnumerator MoveToTarget(CharacterController ch, MoveJob job, Vector3 worldTarget, Quaternion dockRot)
+        {
+            var goal = worldTarget;
             var epsSq = dockSnapDistance * dockSnapDistance;
 
             while (true)
             {
-                var cur = character.transform.position;
+                var cur = ch.transform.position;
                 var step = moveSpeed * Time.deltaTime;
-                var next = Vector3.MoveTowards(cur, posEnd, step);
-                character.transform.position = next;
+                var next = Vector3.MoveTowards(cur, goal, step);
+                ApplyMove(ch, next, next - cur);
 
-                var vel = next - cur; vel.y = 0f;
-                if (vel.sqrMagnitude > 0.0001f)
+                var b = bus?.CurrentCollectBus;
+                if (job.Target == MoveTarget.Dock && b != null && ch.ColorType == b.BusType.ToGridType())
                 {
-                    var targetRot = Quaternion.LookRotation(vel.normalized, Vector3.up);
-                    character.transform.rotation = Quaternion.Slerp(character.transform.rotation, targetRot, Time.deltaTime * lookTurnSpeed);
-                }
-
-                var bus = busService != null ? busService.CurrentCollectBus : null;
-                if (job.Target == MoveTarget.Dock && bus != null)
-                {
-                    if (character.ColorType == bus.BusType.ToGridType())
+                    if (SeatsToFill() > 0 && !reservedForBus.Contains(ch))
                     {
-                        var seatsToFill = bus.Capacity - bus.Filled - assignedPassengers.Count;
-                        if (seatsToFill > 0 && !assignedPassengers.Contains(character))
-                        {
-                            if (job.DockIndex >= 0 && environment != null && environment.Dock != null)
-                            {
-                                dockedByIndex.Remove(job.DockIndex);
-                                dockRotByIndex.Remove(job.DockIndex);
-                                environment.Dock.FreeSpot(job.DockIndex);
-                                job.DockIndex = -1;
-                            }
-
-                            assignedPassengers.Add(character);
-                            job.Target = MoveTarget.Bus;
-
-                            posEnd = bus.DoorWorld;
-                        }
+                        if (job.DockIndex >= 0) { FreeDockIndex(job.DockIndex); job.DockIndex = -1; }
+                        reservedForBus.Add(ch);
+                        job.Target = MoveTarget.Bus;
+                        goal = b.DoorWorld;
                     }
                 }
 
                 if (job.Target == MoveTarget.Dock)
                 {
-                    var a = next; a.y = 0f;
-                    var b = posEnd; b.y = 0f;
-                    if ((a - b).sqrMagnitude <= epsSq)
+                    var aa = next; aa.y = 0f;
+                    var bb = goal; bb.y = 0f;
+                    if ((aa - bb).sqrMagnitude <= epsSq)
                     {
-                        SnapToDock(character, job, posEnd);
+                        SnapToDock(ch, job, goal, dockRot);
                         yield break;
                     }
                 }
 
-                if (next == posEnd) break;
+                if (next == goal) break;
                 yield return null;
             }
 
-            if (job.Target == MoveTarget.Dock)
-            {
-                SnapToDock(character, job, posEnd);
-                yield break;
-            }
-
-            var boarded = false;
-            if (job.Target == MoveTarget.Bus && busService != null)
-            {
-                boarded = busService.TryBoard(character);
-                if (boarded) assignedPassengers.Remove(character);
-            }
-
-            if (!boarded)
-            {
-                if (job.Target == MoveTarget.Dock)
-                {
-                    job.IsDocked = true;
-                    character.PlayIdle();
-                }
-                else
-                {
-                    if (environment != null && environment.Dock != null &&
-                        environment.Dock.TryReserveSpot(character.ColorType, out var idx, out var world, out var rot))
-                    {
-                        dockRotByIndex[idx] = rot;
-                        StartMoveTo(character, MoveTarget.Dock, idx, world);
-                        runningCoroutines.Remove(character);
-                        yield break;
-                    }
-                    character.PlayIdle();
-                    jobs.Remove(character);
-                }
-            }
-            else
-            {
-                jobs.Remove(character);
-            }
-
-            runningCoroutines.Remove(character);
-            character.IsMoving = false;
+            if (job.Target == MoveTarget.Dock) SnapToDock(ch, job, goal, dockRot);
         }
 
-        void SnapToDock(CharacterController character, MoveJob job, Vector3 posEnd)
+        static void ApplyMove(CharacterController ch, Vector3 pos, Vector3 vel)
         {
-            posEnd.y = character.transform.position.y;
-            var rot = Quaternion.Euler(0f, 0f, 0f);
-            if (job.DockIndex >= 0 && dockRotByIndex.TryGetValue(job.DockIndex, out var r)) rot = r;
+            ch.transform.position = pos;
+            vel.y = 0f;
+            if (vel.sqrMagnitude > 0.0001f)
+            {
+                var look = Quaternion.LookRotation(vel.normalized, Vector3.up);
+                ch.transform.rotation = Quaternion.Slerp(ch.transform.rotation, look, Time.deltaTime * 10f);
+            }
+        }
 
-            character.transform.SetPositionAndRotation(posEnd, rot);
+        void SnapToDock(CharacterController ch, MoveJob job, Vector3 posEnd, Quaternion rot)
+        {
+            posEnd.y = ch.transform.position.y;
+            ch.transform.SetPositionAndRotation(posEnd, rot);
             job.IsDocked = true;
-            character.IsMoving = false;
-            character.PlayIdle();
-
-            if (job.DockIndex >= 0)
-                dockedByIndex[job.DockIndex] = character;
-
-            runningCoroutines.Remove(character);
+            ch.IsMoving = false;
+            ch.PlayIdle();
+            if (job.DockIndex >= 0) dockedByIndex[job.DockIndex] = ch;
+            running.Remove(ch);
         }
 
-        void Abort(CharacterController c)
+        void Abort(CharacterController ch)
         {
-            if (c == null) return;
-            c.IsMoving = false;
-            c.PlayIdle();
-            jobs.Remove(c);
-            runningCoroutines.Remove(c);
+            SafeIdle(ch);
+            jobs.Remove(ch);
+            running.Remove(ch);
         }
     }
 }

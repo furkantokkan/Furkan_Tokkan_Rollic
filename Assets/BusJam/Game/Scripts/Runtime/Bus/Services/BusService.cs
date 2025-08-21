@@ -24,7 +24,7 @@ namespace Game.Runtime.Bus
         int orderIndex;
         int totalBuses;
         int departedCount;
-        bool bootstrapped;
+        bool isWorking;
         bool finishPublished;
 
         public BusController CurrentCollectBus => collectBus;
@@ -50,15 +50,23 @@ namespace Game.Runtime.Bus
                         departedCount = 0;
                         finishPublished = false;
                     }
-                    EnsureBootstrapped();
+                    EnsureIsWorking();
                 })
+                .AddTo(disposables);
+
+            MessageBroker.Default.Receive<RestartLevelEvent>()
+                .Subscribe(_ => ResetBuses())
+                .AddTo(disposables);
+
+            MessageBroker.Default.Receive<NextLevelEvent>()
+                .Subscribe(_ => ResetBuses())
                 .AddTo(disposables);
         }
 
         void OnEnable()
         {
             Observable.EveryUpdate()
-                .Subscribe(_ => { if (!bootstrapped) TrySetup(); })
+                .Subscribe(_ => { if (!isWorking) TrySetup(); })
                 .AddTo(disposables);
         }
 
@@ -68,7 +76,7 @@ namespace Game.Runtime.Bus
             ResetBuses();
         }
 
-        public void EnsureBootstrapped() { if (!bootstrapped) TrySetup(); }
+        public void EnsureIsWorking() { if (!isWorking) TrySetup(); }
 
         void TrySetup()
         {
@@ -100,7 +108,7 @@ namespace Game.Runtime.Bus
                 spawnBus.SetState(BusState.Waiting);
             }
 
-            bootstrapped = true;
+            isWorking = true;
             TryFinish();
         }
 
@@ -192,10 +200,16 @@ namespace Game.Runtime.Bus
         void ResetBuses()
         {
             finishPublished = false;
-            bootstrapped = false;
+            isWorking = false;
+
             KillAndDespawn(ref collectBus);
             KillAndDespawn(ref waitBus);
             KillAndDespawn(ref spawnBus);
+
+            busOrder = null;
+            orderIndex = 0;
+            totalBuses = 0;
+            departedCount = 0;
         }
 
         void KillAndDespawn(ref BusController b)
