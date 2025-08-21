@@ -18,7 +18,7 @@ namespace Game.Runtime.Movement
         [SerializeField] float dockSnapDistance = 0.25f;
         [SerializeField] float lookTurnSpeed = 10f;
 
-        TileService _tileService;
+        TileService tileService;
         EnvironmentController environment;
         BusService busService;
 
@@ -75,13 +75,10 @@ namespace Game.Runtime.Movement
             var sl = ServiceLocator.Instance;
             if (sl != null)
             {
-                _tileService = sl.GetService<TileService>(gameObject);
+                tileService = sl.GetService<TileService>(gameObject);
                 environment = sl.GetService<EnvironmentController>(gameObject);
                 busService = sl.GetService<BusService>(gameObject);
             }
-            if (_tileService == null) _tileService = FindObjectOfType<TileService>(true);
-            if (environment == null) environment = FindObjectOfType<EnvironmentController>(true);
-            if (busService == null) busService = FindObjectOfType<BusService>(true);
         }
 
         void HardReset()
@@ -124,7 +121,7 @@ namespace Game.Runtime.Movement
         void OnCharacterClicked(CharacterController character)
         {
             if (character == null) return;
-            if (_tileService == null || _tileService.Map == null) { ResolveServices(); if (_tileService == null || _tileService.Map == null) return; }
+            if (tileService == null || tileService.Map == null) { ResolveServices(); if (tileService == null || tileService.Map == null) return; }
 
             if (environment == null || environment.Dock == null)
             {
@@ -219,15 +216,15 @@ namespace Game.Runtime.Movement
 
         int GetFrontRowY()
         {
-            if (_tileService == null || _tileService.Map == null) return -1;
-            if (_tileService.FrontRowY >= 0) return _tileService.FrontRowY;
+            if (tileService == null || tileService.Map == null) return -1;
+            if (tileService.FrontRowY >= 0) return tileService.FrontRowY;
 
             int front = -1;
-            for (int y = 0; y < _tileService.MapHeight; y++)
+            for (int y = 0; y < tileService.MapHeight; y++)
             {
-                for (int x = 0; x < _tileService.MapWidth; x++)
+                for (int x = 0; x < tileService.MapWidth; x++)
                 {
-                    if (_tileService.IsTile(new Vector2Int(x, y))) { front = y; break; }
+                    if (tileService.IsTile(new Vector2Int(x, y))) { front = y; break; }
                 }
             }
             return front;
@@ -241,7 +238,7 @@ namespace Game.Runtime.Movement
         bool TryFindPathToFrontRow(Vector2Int start, out List<Vector2Int> path)
         {
             path = null;
-            if (_tileService == null || _tileService.Map == null) return false;
+            if (tileService == null || tileService.Map == null) return false;
             int frontY = GetFrontRowY();
             if (frontY < 0) return false;
 
@@ -250,9 +247,9 @@ namespace Game.Runtime.Movement
             var visited = new HashSet<Vector2Int>();
 
             bool Walkable(Vector2Int c) =>
-                _tileService.InBounds(c) &&
-                _tileService.IsTile(c) &&
-                (!_tileService.IsCellOccupied(c) || c == start);
+                tileService.InBounds(c) &&
+                tileService.IsTile(c) &&
+                (!tileService.IsCellOccupied(c) || c == start);
 
             q.Enqueue(start);
             visited.Add(start);
@@ -308,7 +305,7 @@ namespace Game.Runtime.Movement
             character.IsMoving = true;
             character.PlayRun();
 
-            if (_tileService == null || _tileService.Map == null) { Abort(character); yield break; }
+            if (tileService == null || tileService.Map == null) { Abort(character); yield break; }
 
             var start = character.CurrentCell;
 
@@ -319,17 +316,17 @@ namespace Game.Runtime.Movement
             {
                 for (int i = 1; i < path.Count; i++)
                 {
-                    if (_tileService == null || _tileService.Map == null) { Abort(character); yield break; }
+                    if (tileService == null || tileService.Map == null) { Abort(character); yield break; }
 
                     var from = (i == 1) ? start : path[i - 1];
                     var to = path[i];
 
-                    var a = _tileService.CellToWorldCenter(from);
-                    var b = _tileService.CellToWorldCenter(to);
+                    var a = tileService.CellToWorldCenter(from);
+                    var b = tileService.CellToWorldCenter(to);
 
-                    if (_tileService.InBounds(from) && _tileService.InBounds(to))
+                    if (tileService.InBounds(from) && tileService.InBounds(to))
                     {
-                        _tileService.MoveOccupant(from, to);
+                        tileService.MoveOccupant(from, to);
                         character.CurrentCell = to;
                     }
 
@@ -353,8 +350,8 @@ namespace Game.Runtime.Movement
                 }
             }
 
-            if (_tileService == null || _tileService.Map == null) { Abort(character); yield break; }
-            _tileService.SetOccupant(character.CurrentCell, null);
+            if (tileService == null || tileService.Map == null) { Abort(character); yield break; }
+            tileService.SetOccupant(character.CurrentCell, null);
 
             var posStart = character.transform.position;
             var posEnd = worldTarget;

@@ -18,6 +18,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 90599fea30951374da6941ea41f98a2d, type: 2}
   - {fileID: 11400000, guid: 4b9db62a768dc8242a957b0ec4191d70, type: 2}
   - {fileID: 11400000, guid: d586eb6bf54d1d54099495fa7bbb6cd5, type: 2}
+  - {fileID: 11400000, guid: 7d868aab23d700c47ae88f59b330b819, type: 2}
   placeableObjects:
   - gridType: 0
     prefab: {fileID: 0}

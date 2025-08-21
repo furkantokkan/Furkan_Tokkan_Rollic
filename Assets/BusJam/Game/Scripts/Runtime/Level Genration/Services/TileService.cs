@@ -14,10 +14,12 @@ namespace Game.Runtime.Level
         [Header("Spawn Heights")]
         [SerializeField] private float characterHeight = 0.2f;
 
+        [SerializeField] private bool centerOnTransform = true;
+
         private LevelDatabase levelDatabase;
         private TileData tileData;
 
-        public bool IsInitialized => initialized;  // <<< EK: dýþarýdan kontrol için
+        public bool IsInitialized => initialized;
 
         readonly HashSet<GridType> validCharacterTypes = new()
         {
@@ -42,19 +44,20 @@ namespace Game.Runtime.Level
 
         bool initialized;
         int frontRowY = -1;
+        Vector3 gridOriginLocal = Vector3.zero;
 
         public int MapWidth => mapWidth;
         public int MapHeight => mapHeight;
         public GridType[,] Map => gridMap;
         public int FrontRowY => frontRowY;
 
- 
         public void Initialize(LevelDatabase db, TileData data)
         {
             levelDatabase = db;
             tileData = data;
             EnsureInitialized();
         }
+
         public void ClearAll()
         {
             for (int i = 0; i < spawnedGroundTiles.Count; i++) if (spawnedGroundTiles[i]) Destroy(spawnedGroundTiles[i].gameObject);
@@ -63,14 +66,19 @@ namespace Game.Runtime.Level
             spawnedGroundTiles.Clear();
             spawnedCorners.Clear();
             spawnedObjects.Clear();
+            groundByCell.Clear();
+            occupantByCell.Clear();
             gridMap = null;
+            mapWidth = 0;
+            mapHeight = 0;
+            frontRowY = -1;
+            gridOriginLocal = Vector3.zero;
         }
 
         void EnsureInitialized()
         {
             if (initialized) return;
             if (tileData == null || levelDatabase == null) return;
-
             InitializePools();
             SetupLookup();
             initialized = true;
@@ -126,6 +134,11 @@ namespace Game.Runtime.Level
             gridMap = map;
             mapWidth = map.GetLength(0);
             mapHeight = map.GetLength(1);
+
+            var cs = tileData != null ? tileData.CellSize : Vector3.one;
+            gridOriginLocal = centerOnTransform
+                ? new Vector3(-(mapWidth - 1) * cs.x * 0.5f, 0f, -(mapHeight - 1) * cs.z * 0.5f)
+                : Vector3.zero;
 
             for (int x = 0; x < mapWidth; x++)
             {
@@ -227,6 +240,7 @@ namespace Game.Runtime.Level
             groundByCell.Clear();
             occupantByCell.Clear();
             frontRowY = -1;
+            gridOriginLocal = Vector3.zero;
         }
 
         void ReturnObjectToPool(GameObject obj)
@@ -239,7 +253,7 @@ namespace Game.Runtime.Level
         Vector3 GetLocalPosition(int x, int y)
         {
             var cs = tileData != null ? tileData.CellSize : Vector3.one;
-            return new Vector3(x * cs.x, 0f, y * cs.z);
+            return gridOriginLocal + new Vector3(x * cs.x, 0f, y * cs.z);
         }
 
         bool IsValidGridPosition(int x, int y) => x >= 0 && x < mapWidth && y >= 0 && y < mapHeight;
@@ -288,7 +302,6 @@ namespace Game.Runtime.Level
             spawnedObjects.Add(obj);
         }
 
-
         void OnDestroy()
         {
             ClearExisting();
@@ -324,7 +337,7 @@ namespace Game.Runtime.Level
 
         public Vector2Int WorldToCell(Vector3 worldPos)
         {
-            var lp = transform.InverseTransformPoint(worldPos);
+            var lp = transform.InverseTransformPoint(worldPos) - gridOriginLocal;
             float sx = tileData != null ? tileData.CellSize.x : 1f;
             float sz = tileData != null ? tileData.CellSize.z : 1f;
             int x = Mathf.RoundToInt(lp.x / sx);

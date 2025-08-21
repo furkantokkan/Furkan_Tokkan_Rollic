@@ -1,6 +1,7 @@
 using Core.ServiceLocator;
 using Game.Runtime.EnviromentSystem;
 using Game.Runtime.Gameplay;
+using Sirenix.OdinInspector;
 using UniRx;
 using UnityEngine;
 
@@ -97,6 +98,27 @@ namespace Game.Runtime.Level
         {
             PlayerPrefs.Save();
         }
+
+
+#if UNITY_EDITOR
+        [Button("Next Level", ButtonSizes.Large), GUIColor(0.3f, 0.8f, 1f)]
+        public void Debug_NextLevel()
+        {
+            if (database == null || database.Levels == null || database.Levels.Length == 0) return;
+            var next = CurrentLevelIndex + 1;
+            if (next >= database.Levels.Length) next = 0;
+            LoadLevelFromDatabaseIndex(next);
+        }
+
+        [Button("Reset Save", ButtonSizes.Large), GUIColor(1f, 0.4f, 0.4f)]
+        public void Debug_ResetSave()
+        {
+            PlayerPrefs.SetInt(PREFS_CURRENT_LEVEL, DEFAULT_LEVEL_INDEX);
+            PlayerPrefs.Save();
+            LoadLevelFromDatabaseIndex(DEFAULT_LEVEL_INDEX);
+        }
+#endif
+
 
         private void ResolveTileService()
         {

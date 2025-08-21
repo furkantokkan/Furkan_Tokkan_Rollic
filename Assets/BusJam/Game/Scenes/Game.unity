@@ -1130,7 +1130,7 @@ MonoBehaviour:
   tileData: {fileID: 11400000, guid: d6fb5845aea94384aa11df1f20f8d15b, type: 2}
   environmentSkinsDatabase: {fileID: 11400000, guid: 833f4a4431ce8b74989d4b52f8f1be6d,
     type: 2}
-  debugLevelData: {fileID: 11400000, guid: 5686cb1ff6a0f2847a09042301e2a708, type: 2}
+  debugLevelData: {fileID: 11400000, guid: 7d868aab23d700c47ae88f59b330b819, type: 2}
   autoLoadDebugOnStart: 0
 --- !u!1 &1162457411
 GameObject:
@@ -1343,6 +1343,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   characterHeight: 0.2
+  centerOnTransform: 1
 --- !u!4 &1311228021
 Transform:
   m_ObjectHideFlags: 0
@@ -1352,7 +1353,7 @@ Transform:
   m_GameObject: {fileID: 1311228018}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -3.24, y: -2.863742, z: -5.8727303}
+  m_LocalPosition: {x: 0, y: -2.863742, z: -2.83}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

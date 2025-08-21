@@ -14,14 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   width: 8
   height: 8
-  timeLimit: 100
+  timeLimit: 10
   generatorInformation:
   - gridType: 13
     gridPosition:
       x: 2
       y: 7
     characterStatusType: 0
-  - gridType: 13
+  - gridType: 10
     gridPosition:
       x: 2
       y: 6
@@ -36,7 +36,7 @@ MonoBehaviour:
       x: 3
       y: 6
     characterStatusType: 0
-  - gridType: 10
+  - gridType: 13
     gridPosition:
       x: 4
       y: 7

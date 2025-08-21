@@ -33,6 +33,16 @@ namespace Game.Runtime.Managers
             disposables.Clear();
             ResolveLevelService();
 
+            MessageBroker.Default.Receive<LevelLoadedEvent>()
+                .Subscribe(e =>
+                {
+                    isRunning = false;
+                    startedOnce = false;
+                    elapsed = 0f;
+                    timeLimitSec = (e.Data != null && e.Data.TimeLimit > 0f) ? e.Data.TimeLimit : 0f;
+                })
+                .AddTo(disposables);
+
             MessageBroker.Default.Receive<UserTapEvent>()
                 .Where(_ => !isRunning && !startedOnce)
                 .Subscribe(_ => StartGame())
@@ -48,25 +58,16 @@ namespace Game.Runtime.Managers
                 })
                 .AddTo(disposables);
 
-            MessageBroker.Default.Receive<LevelLoadedEvent>()
-                .Subscribe(_ =>
-                {
-                    isRunning = false;
-                    startedOnce = false;
-                    elapsed = 0f;
-                })
-                .AddTo(disposables);
-
             MessageBroker.Default.Receive<BusFinishEvent>()
                 .Where(_ => isRunning)
-                .Delay(TimeSpan.FromSeconds(2))
+                .Delay(System.TimeSpan.FromSeconds(2))
                 .Where(_ => isRunning)
                 .Subscribe(_ => MessageBroker.Default.Publish(new WinEvent()))
                 .AddTo(disposables);
 
             MessageBroker.Default.Receive<DockFullEvent>()
                 .Where(_ => isRunning)
-                .Delay(TimeSpan.FromSeconds(2))
+                .Delay(System.TimeSpan.FromSeconds(2))
                 .Where(_ => isRunning)
                 .Subscribe(_ => MessageBroker.Default.Publish(new LoseEvent()))
                 .AddTo(disposables);
@@ -77,6 +78,7 @@ namespace Game.Runtime.Managers
             MessageBroker.Default.Receive<WinEvent>()
                 .Subscribe(_ => WinGame()).AddTo(disposables);
         }
+
 
         private void OnDisable() => disposables.Clear();
 
