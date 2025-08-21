@@ -335,18 +335,18 @@ namespace Game.Runtime.Level
         public void SetOccupant(Vector2Int c, CharacterController cc) { if (cc == null) { occupantByCell.Remove(c); return; } occupantByCell[c] = cc; }
         public void MoveOccupant(Vector2Int from, Vector2Int to) { if (!occupantByCell.TryGetValue(from, out var cc)) return; occupantByCell.Remove(from); occupantByCell[to] = cc; }
 
-        public Vector2Int WorldToCell(Vector3 worldPos)
-        {
-            var lp = transform.InverseTransformPoint(worldPos) - gridOriginLocal;
-            float sx = tileData != null ? tileData.CellSize.x : 1f;
-            float sz = tileData != null ? tileData.CellSize.z : 1f;
-            int x = Mathf.RoundToInt(lp.x / sx);
-            int y = Mathf.RoundToInt(lp.z / sz);
-            return new Vector2Int(x, y);
-        }
+        //public Vector2Int WorldToCell(Vector3 worldPos)
+        //{
+        //    var lp = transform.InverseTransformPoint(worldPos) - gridOriginLocal;
+        //    float sx = tileData != null ? tileData.CellSize.x : 1f;
+        //    float sz = tileData != null ? tileData.CellSize.z : 1f;
+        //    int x = Mathf.RoundToInt(lp.x / sx);
+        //    int y = Mathf.RoundToInt(lp.z / sz);
+        //    return new Vector2Int(x, y);
+        //}
 
         public Vector3 CellToWorldCenter(Vector2Int cell) => transform.TransformPoint(GetLocalPosition(cell.x, cell.y));
         public Vector2 CellSizeXZ => new(tileData != null ? tileData.CellSize.x : 1f, tileData != null ? tileData.CellSize.z : 1f);
-        public bool IsWalkable(Vector2Int c, Vector2Int start) => InBounds(c) && IsTile(c) && (!IsCellOccupied(c) || c == start);
+        //public bool IsWalkable(Vector2Int c, Vector2Int start) => InBounds(c) && IsTile(c) && (!IsCellOccupied(c) || c == start);
     }
 }

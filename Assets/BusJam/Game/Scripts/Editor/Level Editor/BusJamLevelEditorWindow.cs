@@ -477,8 +477,8 @@ namespace Game.Editor.LevelEditor
 
                 list.Add(new LevelGeneratorInformation(
                     t,
-                    new GridPosition(x, yData),
-                    CharacterStatusType.None));
+                    new GridPosition(x, yData)
+                    ));
             });
 
             targetLevel.EditorApply(width, height, timeLimit, list.ToArray());

@@ -2,65 +2,50 @@ using UnityEngine;
 using Core.Pool;
 using Game.Runtime.Gameplay;
 using Sirenix.OdinInspector;
-using UnityEditor.Callbacks;
 
 namespace Game.Runtime.Level
 {
     [System.Serializable]
     public class GridObject
     {
-        [SerializeField, OnValueChanged("SetSelectedType"), OnInspectorGUI("SetSelectedType")] GridType gridType;
+        [SerializeField]
+        private GridType gridType;
         public GridType GridType => gridType;
 
-
-        [SerializeField, HideIf("gridTypeMatch")] GameObject prefab;
+        [SerializeField, HideIf(nameof(HidePrefabField))]
+        private GameObject prefab;
         public GameObject Prefab => prefab;
 
-        [SerializeField] Color editorColor;
+        [SerializeField]
+        private Color editorColor = Color.white;
         public Color EditorColor => editorColor;
 
         private ComponentPool<Transform> pool;
 
-#if UNITY_EDITOR
-        private bool gridTypeMatch;
-
-        private void SetSelectedType()
-        {
-            gridTypeMatch = gridType == GridType.Empty || gridType == GridType.Tile;
-        }
-#endif
+        private bool HidePrefabField => gridType == GridType.Empty || gridType == GridType.Tile;
 
         public void InitPool(Transform parent = null)
         {
             if (prefab == null) return;
-
-            var transformPrefab = prefab.transform;
-            pool = new ComponentPool<Transform>(transformPrefab, parent);
+            pool = new ComponentPool<Transform>(prefab.transform, parent);
         }
 
         public GameObject Spawn()
         {
-            var transform = pool?.Rent();
-            return transform?.gameObject;
+            var t = pool?.Rent();
+            if (t == null) return null;
+            return t.gameObject;
         }
 
         public void Despawn(GameObject obj)
         {
-            if (obj != null)
-            {
-                pool?.Return(obj.transform);
-            }
+            if (obj == null) return;
+            pool?.Return(obj.transform);
         }
 
         public void DisposePool()
         {
             pool?.Dispose();
-        }
-
-        public bool CharacterGrid(GridType type)
-        {
-            int typeID = (int)type;
-            return typeID >= 10 && typeID < 100;
         }
     }
 }

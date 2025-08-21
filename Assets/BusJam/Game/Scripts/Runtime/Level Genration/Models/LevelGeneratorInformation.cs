@@ -16,16 +16,10 @@ namespace Game.Runtime.Level
         
         public GridPosition GridPosition => gridPosition;
         
-        [SerializeField] private CharacterStatusType characterStatusType;
-        
-        public CharacterStatusType CharacterStatusType => characterStatusType;
-
-        public LevelGeneratorInformation(GridType gridType, GridPosition gridPosition,
-            CharacterStatusType characterStatusType)
+        public LevelGeneratorInformation(GridType gridType, GridPosition gridPosition)
         {
             this.gridType = gridType;
             this.gridPosition = gridPosition;
-            this.characterStatusType = characterStatusType;
         }
     }
 }
