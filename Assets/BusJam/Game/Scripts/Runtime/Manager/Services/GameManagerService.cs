@@ -1,8 +1,8 @@
-﻿using System;
-using Game.Runtime.Bus;
-using Game.Runtime.EnviromentSystem;
+﻿using Game.Runtime.Bus; // BusFilledEvent
 using Game.Runtime.Gameplay;
 using Game.Runtime.Inputs;
+using System;
+using Game.Runtime.EnviromentSystem;
 using Game.Runtime.Level;
 using UniRx;
 using UnityEngine;
@@ -11,20 +11,19 @@ namespace Game.Runtime.Managers
 {
     public class GameManagerService : MonoBehaviour
     {
-        bool isRunning;
-        bool startedOnce;
+        private bool isRunning;
+        private bool startedOnce;
+        private readonly CompositeDisposable disposables = new CompositeDisposable();
 
-        float elapsed;
-        float timeLimitSec = 100f;
-
-        readonly CompositeDisposable disposables = new CompositeDisposable();
+        private float elapsed;
+        private float timeLimitSec = 100f;
 
         public bool IsRunning => isRunning;
         public float Elapsed => elapsed;
         public float TimeLimit => timeLimitSec;
         public float Remaining => Mathf.Max(0f, timeLimitSec - elapsed);
 
-        void OnEnable()
+        private void OnEnable()
         {
             disposables.Clear();
 
@@ -35,29 +34,24 @@ namespace Game.Runtime.Managers
 
             MessageBroker.Default.Receive<BusFilledEvent>()
                 .Where(_ => isRunning)
-                .SelectMany(_ => Observable.Timer(TimeSpan.FromSeconds(2)))
-                .TakeUntil(MessageBroker.Default.Receive<LevelLoadedEvent>())
+                .Delay(TimeSpan.FromSeconds(2))
                 .Where(_ => isRunning)
-                .Take(1)
                 .Subscribe(_ => MessageBroker.Default.Publish(new WinEvent()))
                 .AddTo(disposables);
 
             MessageBroker.Default.Receive<DockFullEvent>()
                 .Where(_ => isRunning)
-                .SelectMany(_ => Observable.Timer(TimeSpan.FromSeconds(2)))
-                .TakeUntil(MessageBroker.Default.Receive<LevelLoadedEvent>())
+                .Delay(TimeSpan.FromSeconds(2))
                 .Where(_ => isRunning)
-                .Take(1)
                 .Subscribe(_ => MessageBroker.Default.Publish(new LoseEvent()))
                 .AddTo(disposables);
 
+            // Son durumlar
             MessageBroker.Default.Receive<LoseEvent>()
-                .Subscribe(_ => LoseGame())
-                .AddTo(disposables);
+                .Subscribe(_ => LoseGame()).AddTo(disposables);
 
             MessageBroker.Default.Receive<WinEvent>()
-                .Subscribe(_ => WinGame())
-                .AddTo(disposables);
+                .Subscribe(_ => WinGame()).AddTo(disposables);
 
             MessageBroker.Default.Receive<LevelLoadedEvent>()
                 .Subscribe(e =>
@@ -65,26 +59,22 @@ namespace Game.Runtime.Managers
                     isRunning = false;
                     startedOnce = false;
                     elapsed = 0f;
-                    timeLimitSec = e.Data != null ? Mathf.Max(0f, e.Data.TimeLimit) : 0f;
+                    if (e.Data != null) timeLimitSec = Mathf.Max(0f, e.Data.TimeLimit);
                 })
                 .AddTo(disposables);
 
             Observable.EveryUpdate()
-                .Where(_ => isRunning && timeLimitSec > 0f)
+                .Where(_ => isRunning)
                 .Subscribe(_ =>
                 {
                     elapsed += Time.deltaTime;
-                    if (elapsed >= timeLimitSec)
-                    {
-                        elapsed = timeLimitSec;
-                        isRunning = false;
+                    if (timeLimitSec > 0f && elapsed >= timeLimitSec)
                         MessageBroker.Default.Publish(new LoseEvent());
-                    }
                 })
                 .AddTo(disposables);
         }
 
-        void OnDisable() => disposables.Clear();
+        private void OnDisable() => disposables.Clear();
 
         public void StartGame()
         {
