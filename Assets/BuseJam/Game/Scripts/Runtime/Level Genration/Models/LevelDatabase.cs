@@ -1,4 +1,5 @@
 using Game.Runtime.Gameplay;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Game.Runtime.Level
@@ -19,13 +20,11 @@ namespace Game.Runtime.Level
         {
             if (levels == null || levels.Length == 0)
             {
-                Debug.LogWarning($"{name}: Levels array is empty.");
                 return null;
             }
 
             if (index < 0 || index >= levels.Length)
             {
-                Debug.LogWarning($"{name}: Level index {index} out of range [0..{levels.Length - 1}]. Clamping.");
                 index = Mathf.Clamp(index, 0, levels.Length - 1);
             }
 
@@ -36,7 +35,6 @@ namespace Game.Runtime.Level
         {
             if (levels == null || levels.Length == 0)
             {
-                Debug.LogWarning($"{name}: Levels array is empty.");
                 return null;
             }
 
@@ -44,36 +42,32 @@ namespace Game.Runtime.Level
             return levels[idx];
         }
 
-        public bool TryGetGridObject(GridType type, out GridObject obj)
+
+#if UNITY_EDITOR
+        public int EditorAppendLevel(LevelData data)
         {
-            obj = null;
-            if (placeableObjects == null) return false;
-
-            for (int i = 0; i < placeableObjects.Length; i++)
-            {
-                var item = placeableObjects[i];
-                if (item != null && item.GridType == type)
-                {
-                    obj = item;
-                    return true;
-                }
-            }
-
-            return false;
+            if (data == null) return -1;
+            var list = Levels != null ? new List<LevelData>(Levels) : new List<LevelData>();
+            list.Add(data);
+            levels = list.ToArray();
+            UnityEditor.EditorUtility.SetDirty(this);
+            UnityEditor.AssetDatabase.SaveAssets();
+            return list.Count - 1;
         }
 
-        private void OnValidate()
+        public bool EditorRemoveLevel(LevelData data)
         {
-            if (levels == null) return;
-
-            for (int i = 0; i < levels.Length; i++)
+            if (Levels == null || data == null) return false;
+            var list = new List<LevelData>(Levels);
+            bool removed = list.Remove(data);
+            if (removed)
             {
-                var lvl = levels[i];
-                if (lvl == null) continue;
-
-                if (lvl.Width <= 0 || lvl.Height <= 0)
-                    Debug.LogWarning($"{name}: Level '{lvl.name}' has non-positive Width/Height.");
+                levels = list.ToArray();
+                UnityEditor.EditorUtility.SetDirty(this);
+                UnityEditor.AssetDatabase.SaveAssets();
             }
+            return removed;
         }
+#endif
     }
 }

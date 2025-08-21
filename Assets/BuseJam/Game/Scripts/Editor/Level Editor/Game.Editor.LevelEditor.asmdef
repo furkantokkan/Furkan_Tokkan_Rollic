@@ -1,7 +1,11 @@
 {
     "name": "Game.Editor.LevelEditor",
     "rootNamespace": "Game.Editor.LevelEditor",
-    "references": [],
+    "references": [
+        "GUID:fbd149f007fc97f47accc96d6a36df31",
+        "GUID:633ffa5ad72fd424598e8d895397c108",
+        "GUID:cf2d47be452549d43b60c8dc322874d0"
+    ],
     "includePlatforms": [
         "Editor"
     ],

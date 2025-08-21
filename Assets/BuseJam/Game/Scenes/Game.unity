@@ -155,7 +155,6 @@ MonoBehaviour:
   busPrefab: {fileID: -6963330027369536636, guid: 838d5b34fe9de3048ac26cba122929bf,
     type: 3}
   boardingCell: {x: 0, y: 0}
-  busOrder: 
 --- !u!4 &30083738
 Transform:
   m_ObjectHideFlags: 0
@@ -534,7 +533,7 @@ MonoBehaviour:
   database: {fileID: 11400000, guid: 081f80e4c9b935f42beb8d3cf1395a49, type: 2}
   environmentSkinsDatabase: {fileID: 11400000, guid: 833f4a4431ce8b74989d4b52f8f1be6d,
     type: 2}
-  debugLevelData: {fileID: 11400000, guid: b0ac4af466a05614d8eb992b225eefd3, type: 2}
+  debugLevelData: {fileID: 11400000, guid: d5c7e4b68ccd7d045be6a7369176aa49, type: 2}
   autoLoadDebugOnStart: 1
 --- !u!1 &1179574824
 GameObject:

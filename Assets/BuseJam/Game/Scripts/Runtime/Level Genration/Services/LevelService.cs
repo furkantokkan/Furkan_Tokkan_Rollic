@@ -21,6 +21,20 @@ namespace Game.Runtime.Level
         private TileController tileController;
         private EnvironmentController env;
 
+#if UNITY_EDITOR
+        public LevelData DebugLevelData
+        {
+            get => debugLevelData;
+            set => debugLevelData = value;
+        }
+
+        public bool AutoLoadDebugOnStart
+        {
+            get => autoLoadDebugOnStart;
+            set => autoLoadDebugOnStart = value;
+        }
+#endif
+
         void Awake()
         {
             SpawnEnvironment();
