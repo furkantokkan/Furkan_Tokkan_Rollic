@@ -533,8 +533,8 @@ MonoBehaviour:
   database: {fileID: 11400000, guid: 081f80e4c9b935f42beb8d3cf1395a49, type: 2}
   environmentSkinsDatabase: {fileID: 11400000, guid: 833f4a4431ce8b74989d4b52f8f1be6d,
     type: 2}
-  debugLevelData: {fileID: 11400000, guid: b0ac4af466a05614d8eb992b225eefd3, type: 2}
-  autoLoadDebugOnStart: 1
+  debugLevelData: {fileID: 11400000, guid: d5c7e4b68ccd7d045be6a7369176aa49, type: 2}
+  autoLoadDebugOnStart: 0
 --- !u!1 &1179574824
 GameObject:
   m_ObjectHideFlags: 0
