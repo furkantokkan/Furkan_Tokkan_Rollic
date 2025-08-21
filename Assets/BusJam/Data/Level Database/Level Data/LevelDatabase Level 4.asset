@@ -1,0 +1,129 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f02f127195429a946b20aa3b7d6d331f, type: 3}
+  m_Name: LevelDatabase Level 4
+  m_EditorClassIdentifier: 
+  width: 8
+  height: 8
+  timeLimit: 100
+  generatorInformation:
+  - gridType: 1
+    gridPosition:
+      x: 1
+      y: 7
+    characterStatusType: 0
+  - gridType: 1
+    gridPosition:
+      x: 1
+      y: 6
+    characterStatusType: 0
+  - gridType: 1
+    gridPosition:
+      x: 1
+      y: 5
+    characterStatusType: 0
+  - gridType: 1
+    gridPosition:
+      x: 1
+      y: 3
+    characterStatusType: 0
+  - gridType: 12
+    gridPosition:
+      x: 2
+      y: 7
+    characterStatusType: 0
+  - gridType: 11
+    gridPosition:
+      x: 2
+      y: 6
+    characterStatusType: 0
+  - gridType: 11
+    gridPosition:
+      x: 2
+      y: 5
+    characterStatusType: 0
+  - gridType: 10
+    gridPosition:
+      x: 2
+      y: 4
+    characterStatusType: 0
+  - gridType: 1
+    gridPosition:
+      x: 2
+      y: 3
+    characterStatusType: 0
+  - gridType: 12
+    gridPosition:
+      x: 3
+      y: 7
+    characterStatusType: 0
+  - gridType: 11
+    gridPosition:
+      x: 3
+      y: 6
+    characterStatusType: 0
+  - gridType: 11
+    gridPosition:
+      x: 3
+      y: 4
+    characterStatusType: 0
+  - gridType: 10
+    gridPosition:
+      x: 3
+      y: 3
+    characterStatusType: 0
+  - gridType: 12
+    gridPosition:
+      x: 4
+      y: 7
+    characterStatusType: 0
+  - gridType: 11
+    gridPosition:
+      x: 4
+      y: 6
+    characterStatusType: 0
+  - gridType: 11
+    gridPosition:
+      x: 4
+      y: 5
+    characterStatusType: 0
+  - gridType: 10
+    gridPosition:
+      x: 4
+      y: 4
+    characterStatusType: 0
+  - gridType: 1
+    gridPosition:
+      x: 4
+      y: 3
+    characterStatusType: 0
+  - gridType: 1
+    gridPosition:
+      x: 5
+      y: 7
+    characterStatusType: 0
+  - gridType: 1
+    gridPosition:
+      x: 5
+      y: 6
+    characterStatusType: 0
+  - gridType: 1
+    gridPosition:
+      x: 5
+      y: 5
+    characterStatusType: 0
+  - gridType: 1
+    gridPosition:
+      x: 5
+      y: 3
+    characterStatusType: 0
+  busOrder: 01000000010000000200000004000000

@@ -35,7 +35,7 @@ namespace Game.Runtime.Level
 
         private void Awake()
         {
-            tileService = ServiceLocator.Instance.GetService<TileService>(gameObject);
+            ResolveTileService();
             if (tileService && database && tileData)
                 tileService.Initialize(database, tileData);
             SpawnEnvironment();
@@ -62,6 +62,7 @@ namespace Game.Runtime.Level
                     if (database == null || database.Levels == null || database.Levels.Length == 0) return;
                     var next = CurrentLevelIndex + 1;
                     if (next >= database.Levels.Length) next = 0;
+                    ClearBoard();
                     LoadLevelFromDatabaseIndex(next);
                 })
                 .AddTo(disposables);
@@ -71,6 +72,7 @@ namespace Game.Runtime.Level
                 {
                     if (database == null || database.Levels == null || database.Levels.Length == 0) return;
                     var idx = Mathf.Clamp(CurrentLevelIndex, 0, database.Levels.Length - 1);
+                    ClearBoard();
                     LoadLevelFromDatabaseIndex(idx);
                 })
                 .AddTo(disposables);
@@ -96,6 +98,13 @@ namespace Game.Runtime.Level
             PlayerPrefs.Save();
         }
 
+        private void ResolveTileService()
+        {
+            if (tileService != null) return;
+            var sl = ServiceLocator.Instance;
+            if (sl != null) tileService = sl.GetService<TileService>(gameObject);
+        }
+
         private void SpawnEnvironment()
         {
             if (environmentSkinsDatabase == null ||
@@ -110,12 +119,19 @@ namespace Game.Runtime.Level
             var go = Instantiate(skin.EnvironmentPrefab, Vector3.zero, Quaternion.identity);
             env = go.GetComponent<EnvironmentController>();
             ServiceLocator.Instance.RegisterSceneService(typeof(EnvironmentController), env, gameObject.scene);
+        }
 
+        private void ClearBoard()
+        {
+            ResolveTileService();
+            if (tileService != null) tileService.ClearAll();
         }
 
         public void LoadFromLevelData(LevelData data)
         {
-            if (!data || !tileService) return;
+            if (!data) return;
+            ResolveTileService();
+            if (!tileService) return;
 
             if (!tileService.IsInitialized && database && tileData)
                 tileService.Initialize(database, tileData);
@@ -135,6 +151,7 @@ namespace Game.Runtime.Level
                 }
             }
 
+            ClearBoard();
             GridType[,] map = tileService.BuildGridFromLevelData(data);
             tileService.GenerateTileMap(map);
             MessageBroker.Default.Publish(new LevelLoadedEvent(data));
@@ -153,7 +170,7 @@ namespace Game.Runtime.Level
         {
             if (currentLevelIndex < 0) return;
             PlayerPrefs.SetInt(PREFS_CURRENT_LEVEL, currentLevelIndex);
+            PlayerPrefs.Save();
         }
-
     }
 }

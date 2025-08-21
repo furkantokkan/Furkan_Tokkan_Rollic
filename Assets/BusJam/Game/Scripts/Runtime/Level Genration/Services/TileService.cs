@@ -55,6 +55,16 @@ namespace Game.Runtime.Level
             tileData = data;
             EnsureInitialized();
         }
+        public void ClearAll()
+        {
+            for (int i = 0; i < spawnedGroundTiles.Count; i++) if (spawnedGroundTiles[i]) Destroy(spawnedGroundTiles[i].gameObject);
+            for (int i = 0; i < spawnedCorners.Count; i++) if (spawnedCorners[i]) Destroy(spawnedCorners[i].gameObject);
+            for (int i = 0; i < spawnedObjects.Count; i++) if (spawnedObjects[i]) Destroy(spawnedObjects[i]);
+            spawnedGroundTiles.Clear();
+            spawnedCorners.Clear();
+            spawnedObjects.Clear();
+            gridMap = null;
+        }
 
         void EnsureInitialized()
         {

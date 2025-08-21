@@ -41,6 +41,7 @@ namespace Game.Runtime.Bus
             MessageBroker.Default.Receive<LevelLoadedEvent>()
                 .Subscribe(e =>
                 {
+                    ResetBuses();
                     if (e.Data != null && e.Data.BusOrder != null && e.Data.BusOrder.Length > 0)
                     {
                         busOrder = e.Data.BusOrder;
@@ -57,15 +58,19 @@ namespace Game.Runtime.Bus
         void OnEnable()
         {
             Observable.EveryUpdate()
-                .Subscribe(_ => { if (!bootstrapped) TryBootstrap(); })
+                .Subscribe(_ => { if (!bootstrapped) TrySetup(); })
                 .AddTo(disposables);
         }
 
-        void OnDisable() => disposables.Clear();
+        void OnDisable()
+        {
+            disposables.Clear();
+            ResetBuses();
+        }
 
-        public void EnsureBootstrapped() { if (!bootstrapped) TryBootstrap(); }
+        public void EnsureBootstrapped() { if (!bootstrapped) TrySetup(); }
 
-        void TryBootstrap()
+        void TrySetup()
         {
             if (env == null)
             {
@@ -182,6 +187,24 @@ namespace Game.Runtime.Bus
                 finishPublished = true;
                 MessageBroker.Default.Publish(new BusFinishEvent());
             }
+        }
+
+        void ResetBuses()
+        {
+            finishPublished = false;
+            bootstrapped = false;
+            KillAndDespawn(ref collectBus);
+            KillAndDespawn(ref waitBus);
+            KillAndDespawn(ref spawnBus);
+        }
+
+        void KillAndDespawn(ref BusController b)
+        {
+            if (b == null) return;
+            DOTween.Kill(b.transform);
+            b.ReleasePassengersToPool();
+            Despawn(b);
+            b = null;
         }
 
         public bool TryBoard(Game.Runtime.Actor.CharacterController cc)

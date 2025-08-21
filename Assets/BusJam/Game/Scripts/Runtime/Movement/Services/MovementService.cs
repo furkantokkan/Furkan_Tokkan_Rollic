@@ -1,6 +1,5 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
-using Core.Runtime.Utilities;
 using Core.ServiceLocator;
 using Game.Runtime.Actor;
 using Game.Runtime.Bus;
@@ -26,29 +25,82 @@ namespace Game.Runtime.Movement
         readonly Dictionary<CharacterController, Coroutine> runningCoroutines = new();
         readonly Dictionary<CharacterController, MoveJob> jobs = new();
         readonly HashSet<CharacterController> assignedPassengers = new();
+        readonly CompositeDisposable cd = new CompositeDisposable();
 
         void Awake()
         {
-            var sl = ServiceLocator.Instance;
-            _tileService = sl.GetService<TileService>(gameObject);
-            environment = sl.GetService<EnvironmentController>(gameObject);
-            busService = sl.GetService<BusService>(gameObject);
+            ResolveServices();
 
             MessageBroker.Default.Receive<CharacterClickedEvent>()
                 .Subscribe(e => OnCharacterClicked(e.Character))
-                .AddTo(this);
+                .AddTo(cd);
 
             MessageBroker.Default.Receive<BusArrivedEvent>()
                 .Subscribe(e => OnBusArrived(e.BusType))
-                .AddTo(this);
+                .AddTo(cd);
 
             MessageBroker.Default.Receive<BusFilledEvent>()
                 .Subscribe(_ => OnBusFilledOrDeparted())
-                .AddTo(this);
+                .AddTo(cd);
 
             MessageBroker.Default.Receive<BusDepartedEvent>()
                 .Subscribe(_ => OnBusFilledOrDeparted())
-                .AddTo(this);
+                .AddTo(cd);
+
+            MessageBroker.Default.Receive<NextLevelEvent>()
+                .Subscribe(_ => HardReset())
+                .AddTo(cd);
+
+            MessageBroker.Default.Receive<RestartLevelEvent>()
+                .Subscribe(_ => HardReset())
+                .AddTo(cd);
+
+            MessageBroker.Default.Receive<LevelLoadedEvent>()
+                .Subscribe(_ =>
+                {
+                    ResolveServices();
+                    HardReset();
+                })
+                .AddTo(cd);
+        }
+
+        void OnDisable()
+        {
+            HardReset();
+            cd.Clear();
+        }
+
+        void ResolveServices()
+        {
+            var sl = ServiceLocator.Instance;
+            if (sl != null)
+            {
+                _tileService = sl.GetService<TileService>(gameObject);
+                environment = sl.GetService<EnvironmentController>(gameObject);
+                busService = sl.GetService<BusService>(gameObject);
+            }
+            if (_tileService == null) _tileService = FindObjectOfType<TileService>(true);
+            if (environment == null) environment = FindObjectOfType<EnvironmentController>(true);
+            if (busService == null) busService = FindObjectOfType<BusService>(true);
+        }
+
+        void HardReset()
+        {
+            foreach (var kv in runningCoroutines)
+                if (kv.Value != null) StopCoroutine(kv.Value);
+            runningCoroutines.Clear();
+
+            foreach (var kv in jobs)
+            {
+                var ch = kv.Key;
+                if (ch != null)
+                {
+                    ch.IsMoving = false;
+                    ch.PlayIdle();
+                }
+            }
+            jobs.Clear();
+            assignedPassengers.Clear();
         }
 
         bool IsClickable(CharacterController character)
@@ -72,22 +124,16 @@ namespace Game.Runtime.Movement
         void OnCharacterClicked(CharacterController character)
         {
             if (character == null) return;
-            if (_tileService == null) return;
+            if (_tileService == null || _tileService.Map == null) { ResolveServices(); if (_tileService == null || _tileService.Map == null) return; }
 
             if (environment == null || environment.Dock == null)
             {
-                environment = ServiceLocator.Instance.GetService<EnvironmentController>(gameObject);
+                ResolveServices();
                 if (environment == null || environment.Dock == null) return;
             }
 
             if (!IsClickable(character)) return;
-
-            // Kolon serbest mi? yerine, ön sıraya 4-yönlü bir yol var mı kontrol edelim.
-            if (!HasPathToFrontRow(character.CurrentCell))
-            {
-                DebugManager.Log("[Movement] No path to front row", DebugManager.MessageType.Log, character);
-                return;
-            }
+            if (!HasPathToFrontRow(character.CurrentCell)) return;
 
             if (CanReserveSeatForCurrentBus(character))
             {
@@ -105,7 +151,7 @@ namespace Game.Runtime.Movement
 
         void OnBusArrived(BusType busType)
         {
-            if (busService == null || environment == null || environment.Dock == null) return;
+            if (busService == null || environment == null || environment.Dock == null) { ResolveServices(); if (busService == null || environment == null || environment.Dock == null) return; }
             var bus = busService.CurrentCollectBus;
             if (bus == null) return;
 
@@ -158,24 +204,24 @@ namespace Game.Runtime.Movement
 
         void StartMoveTo(CharacterController character, MoveTarget target, int dockIndex, Vector3 world)
         {
-            if (runningCoroutines.TryGetValue(character, out var co)) { StopCoroutine(co); runningCoroutines.Remove(character); }
+            if (character == null) return;
+
+            if (runningCoroutines.TryGetValue(character, out var co)) { if (co != null) StopCoroutine(co); runningCoroutines.Remove(character); }
 
             if (!jobs.TryGetValue(character, out var job)) jobs[character] = job = new MoveJob();
             job.Target = target;
             job.DockIndex = dockIndex;
             job.IsDocked = false;
 
-            runningCoroutines[character] = StartCoroutine(MoveRoutine(character, job, world));
+            var c = StartCoroutine(MoveRoutine(character, job, world));
+            runningCoroutines[character] = c;
         }
 
-        // === NEW: Ön sıraya 4-yönlü BFS ===
         int GetFrontRowY()
         {
-            // TileService FrontRowY varsa kullan
-            if (_tileService != null && _tileService.FrontRowY >= 0)
-                return _tileService.FrontRowY;
+            if (_tileService == null || _tileService.Map == null) return -1;
+            if (_tileService.FrontRowY >= 0) return _tileService.FrontRowY;
 
-            // Fallback: sahadaki en öndeki (y büyük) tile satırı
             int front = -1;
             for (int y = 0; y < _tileService.MapHeight; y++)
             {
@@ -195,11 +241,9 @@ namespace Game.Runtime.Movement
         bool TryFindPathToFrontRow(Vector2Int start, out List<Vector2Int> path)
         {
             path = null;
+            if (_tileService == null || _tileService.Map == null) return false;
             int frontY = GetFrontRowY();
             if (frontY < 0) return false;
-
-            var w = _tileService.MapWidth;
-            var h = _tileService.MapHeight;
 
             var q = new Queue<Vector2Int>();
             var prev = new Dictionary<Vector2Int, Vector2Int>();
@@ -219,14 +263,12 @@ namespace Game.Runtime.Movement
             {
                 var cur = q.Dequeue();
 
-                // Ön sıraya vardık mı?
                 if (cur.y == frontY && Walkable(cur))
                 {
                     target = cur;
                     break;
                 }
 
-                // 4 yön
                 var nb = new[]
                 {
                     new Vector2Int(cur.x+1, cur.y),
@@ -246,7 +288,6 @@ namespace Game.Runtime.Movement
 
             if (!target.HasValue) return false;
 
-            // path rekonstrüksiyonu
             var list = new List<Vector2Int>();
             var t = target.Value;
             list.Add(t);
@@ -262,36 +303,35 @@ namespace Game.Runtime.Movement
 
         IEnumerator MoveRoutine(CharacterController character, MoveJob job, Vector3 worldTarget)
         {
+            if (character == null) yield break;
+
             character.IsMoving = true;
             character.PlayRun();
 
+            if (_tileService == null || _tileService.Map == null) { Abort(character); yield break; }
+
             var start = character.CurrentCell;
 
-            // Ön sıraya gidecek path’i bul
             List<Vector2Int> path = null;
-            if (!TryFindPathToFrontRow(start, out path))
-            {
-                // Yol yok: hareket iptal
-                character.IsMoving = false;
-                character.PlayIdle();
-                jobs.Remove(character);
-                runningCoroutines.Remove(character);
-                yield break;
-            }
+            if (!TryFindPathToFrontRow(start, out path)) { Abort(character); yield break; }
 
-            // Hücreden hücreye ilerle
             if (path != null && path.Count > 1)
             {
                 for (int i = 1; i < path.Count; i++)
                 {
+                    if (_tileService == null || _tileService.Map == null) { Abort(character); yield break; }
+
                     var from = (i == 1) ? start : path[i - 1];
                     var to = path[i];
 
                     var a = _tileService.CellToWorldCenter(from);
                     var b = _tileService.CellToWorldCenter(to);
 
-                    _tileService.MoveOccupant(from, to);
-                    character.CurrentCell = to;
+                    if (_tileService.InBounds(from) && _tileService.InBounds(to))
+                    {
+                        _tileService.MoveOccupant(from, to);
+                        character.CurrentCell = to;
+                    }
 
                     float t = 0f;
                     while (t < 1f)
@@ -313,7 +353,7 @@ namespace Game.Runtime.Movement
                 }
             }
 
-            // Artık grid dışına hareket (dock/bus)
+            if (_tileService == null || _tileService.Map == null) { Abort(character); yield break; }
             _tileService.SetOccupant(character.CurrentCell, null);
 
             var posStart = character.transform.position;
@@ -370,7 +410,6 @@ namespace Game.Runtime.Movement
                         character.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
                         job.IsDocked = true;
                         character.IsMoving = false;
-                        character.PlayIdle();
                         runningCoroutines.Remove(character);
                         yield break;
                     }
@@ -413,6 +452,15 @@ namespace Game.Runtime.Movement
 
             runningCoroutines.Remove(character);
             character.IsMoving = false;
+        }
+
+        void Abort(CharacterController c)
+        {
+            if (c == null) return;
+            c.IsMoving = false;
+            c.PlayIdle();
+            jobs.Remove(c);
+            runningCoroutines.Remove(c);
         }
     }
 }
