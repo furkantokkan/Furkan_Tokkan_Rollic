@@ -19,7 +19,7 @@ namespace Game.Runtime.Movement
         [SerializeField] float dockSnapDistance = 0.25f;
         [SerializeField] float lookTurnSpeed = 10f;
 
-        TileController tileController;
+        TileService _tileService;
         EnvironmentController environment;
         BusService busService;
 
@@ -30,7 +30,7 @@ namespace Game.Runtime.Movement
         void Awake()
         {
             var sl = ServiceLocator.Instance;
-            tileController = sl.GetService<TileController>(gameObject);
+            _tileService = sl.GetService<TileService>(gameObject);
             environment = sl.GetService<EnvironmentController>(gameObject);
             busService = sl.GetService<BusService>(gameObject);
 
@@ -72,7 +72,7 @@ namespace Game.Runtime.Movement
         void OnCharacterClicked(CharacterController character)
         {
             if (character == null) return;
-            if (tileController == null) return;
+            if (_tileService == null) return;
 
             if (environment == null || environment.Dock == null)
             {
@@ -171,10 +171,10 @@ namespace Game.Runtime.Movement
 
         Vector2Int GetFrontCellForColumn(int x)
         {
-            for (int y = tileController.MapHeight - 1; y >= 0; y--)
+            for (int y = _tileService.MapHeight - 1; y >= 0; y--)
             {
                 var c = new Vector2Int(x, y);
-                if (tileController.IsTile(c)) return c;
+                if (_tileService.IsTile(c)) return c;
             }
             return new Vector2Int(x, 0);
         }
@@ -188,8 +188,8 @@ namespace Game.Runtime.Movement
             for (int y = c.y + 1; y <= front.y; y++)
             {
                 var test = new Vector2Int(c.x, y);
-                if (!tileController.IsTile(test)) return false;
-                if (tileController.IsCellOccupied(test)) return false;
+                if (!_tileService.IsTile(test)) return false;
+                if (_tileService.IsCellOccupied(test)) return false;
             }
             return true;
         }
@@ -206,10 +206,10 @@ namespace Game.Runtime.Movement
             if (start != front)
             {
                 bool Walkable(Vector2Int c) =>
-                    tileController.InBounds(c) && tileController.IsTile(c) && (!tileController.IsCellOccupied(c) || c == start);
+                    _tileService.InBounds(c) && _tileService.IsTile(c) && (!_tileService.IsCellOccupied(c) || c == start);
 
                 HashSet<Vector2Int> explored;
-                Pathfinder.BFS(start, front, tileController.MapWidth, tileController.MapHeight, Walkable, out path, out explored);
+                Pathfinder.BFS(start, front, _tileService.MapWidth, _tileService.MapHeight, Walkable, out path, out explored);
             }
 
             if (path != null && path.Count > 1)
@@ -219,10 +219,10 @@ namespace Game.Runtime.Movement
                     var from = (i == 1) ? start : path[i - 1];
                     var to = path[i];
 
-                    var a = tileController.CellToWorldCenter(from);
-                    var b = tileController.CellToWorldCenter(to);
+                    var a = _tileService.CellToWorldCenter(from);
+                    var b = _tileService.CellToWorldCenter(to);
 
-                    tileController.MoveOccupant(from, to);
+                    _tileService.MoveOccupant(from, to);
                     character.CurrentCell = to;
 
                     float t = 0f;
@@ -245,7 +245,7 @@ namespace Game.Runtime.Movement
                 }
             }
 
-            tileController.SetOccupant(character.CurrentCell, null);
+            _tileService.SetOccupant(character.CurrentCell, null);
 
             var posStart = character.transform.position;
             var posEnd = worldTarget;

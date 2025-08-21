@@ -9,7 +9,7 @@ using CharacterController = Game.Runtime.Actor.CharacterController;
 
 namespace Game.Runtime.Level
 {
-    public class TileController : MonoBehaviour
+    public class TileService : MonoBehaviour
     {
         [Header("Spawn Heights")]
         [SerializeField] private float characterHeight = 0.2f;

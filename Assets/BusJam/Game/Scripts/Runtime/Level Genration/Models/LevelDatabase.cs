@@ -42,6 +42,13 @@ namespace Game.Runtime.Level
             return levels[idx];
         }
 
+        public int GetIndex(LevelData data)
+        {
+            if (Levels == null || data == null) return -1;
+            for (int i = 0; i < Levels.Length; i++)
+                if (Levels[i] == data) return i;
+            return -1;
+        }
 
 #if UNITY_EDITOR
         public int EditorAppendLevel(LevelData data)
