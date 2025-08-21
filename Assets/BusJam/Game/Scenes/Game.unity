@@ -1296,7 +1296,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   moveSpeed: 3
-  dockSnapDistance: 0.25
+  dockSnapDistance: 0.35
   lookTurnSpeed: 10
 --- !u!4 &1179574826
 Transform:

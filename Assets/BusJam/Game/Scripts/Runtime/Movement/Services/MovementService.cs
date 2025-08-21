@@ -1,6 +1,7 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using Core.ServiceLocator;
+using Core.Runtime.Utilities;
 using Game.Runtime.Actor;
 using Game.Runtime.Bus;
 using Game.Runtime.Extensions;
@@ -25,6 +26,10 @@ namespace Game.Runtime.Movement
         readonly Dictionary<CharacterController, Coroutine> runningCoroutines = new();
         readonly Dictionary<CharacterController, MoveJob> jobs = new();
         readonly HashSet<CharacterController> assignedPassengers = new();
+
+        readonly Dictionary<int, CharacterController> dockedByIndex = new();
+        readonly Dictionary<int, Quaternion> dockRotByIndex = new();
+
         readonly CompositeDisposable cd = new CompositeDisposable();
 
         void Awake()
@@ -98,6 +103,11 @@ namespace Game.Runtime.Movement
             }
             jobs.Clear();
             assignedPassengers.Clear();
+            dockedByIndex.Clear();
+            dockRotByIndex.Clear();
+
+            if (environment != null && environment.Dock != null)
+                environment.Dock.ResetAll();
         }
 
         bool IsClickable(CharacterController character)
@@ -122,15 +132,10 @@ namespace Game.Runtime.Movement
         {
             if (character == null) return;
             if (tileService == null || tileService.Map == null) { ResolveServices(); if (tileService == null || tileService.Map == null) return; }
-
-            if (environment == null || environment.Dock == null)
-            {
-                ResolveServices();
-                if (environment == null || environment.Dock == null) return;
-            }
+            if (environment == null || environment.Dock == null) { ResolveServices(); if (environment == null || environment.Dock == null) return; }
 
             if (!IsClickable(character)) return;
-            if (!HasPathToFrontRow(character.CurrentCell)) return;
+            if (!CanReachFrontRow(character.CurrentCell)) return;
 
             if (CanReserveSeatForCurrentBus(character))
             {
@@ -140,8 +145,9 @@ namespace Game.Runtime.Movement
                 return;
             }
 
-            if (environment.Dock.TryReserveSpot(character.ColorType, out var dockIndex, out var dockWorld))
+            if (environment.Dock.TryReserveSpot(character.ColorType, out var dockIndex, out var dockWorld, out var dockRot))
             {
+                dockRotByIndex[dockIndex] = dockRot;
                 StartMoveTo(character, MoveTarget.Dock, dockIndex, dockWorld);
             }
         }
@@ -156,16 +162,21 @@ namespace Game.Runtime.Movement
             var seatsToFill = bus.Capacity - bus.Filled - assignedPassengers.Count;
             if (seatsToFill <= 0) return;
 
-            foreach (var dockIndex in environment.Dock.OccupiedIndicesWithColor(want))
+            var indices = new List<int>(environment.Dock.OccupiedIndicesWithColor(want));
+            foreach (var dockIndex in indices)
             {
                 if (seatsToFill <= 0) break;
 
                 CharacterController chosen = null;
-                foreach (var kv in jobs)
+                dockedByIndex.TryGetValue(dockIndex, out chosen);
+                if (chosen == null)
                 {
-                    var job = kv.Value;
-                    if (job.Target == MoveTarget.Dock && job.IsDocked && job.DockIndex == dockIndex)
-                    { chosen = kv.Key; break; }
+                    foreach (var kv in jobs)
+                    {
+                        var job = kv.Value;
+                        if (job.Target == MoveTarget.Dock && job.IsDocked && job.DockIndex == dockIndex)
+                        { chosen = kv.Key; break; }
+                    }
                 }
                 if (chosen == null) continue;
 
@@ -175,6 +186,8 @@ namespace Game.Runtime.Movement
                     seatsToFill--;
                 }
 
+                dockedByIndex.Remove(dockIndex);
+                dockRotByIndex.Remove(dockIndex);
                 environment.Dock.FreeSpot(dockIndex);
                 StartMoveTo(chosen, MoveTarget.Bus, -1, bus.DoorWorld);
             }
@@ -192,8 +205,9 @@ namespace Game.Runtime.Movement
                 if (character.transform.GetComponentInParent<BusController>() != null) continue;
 
                 if (environment != null && environment.Dock != null &&
-                    environment.Dock.TryReserveSpot(character.ColorType, out var idx, out var world))
+                    environment.Dock.TryReserveSpot(character.ColorType, out var idx, out var world, out var rot))
                 {
+                    dockRotByIndex[idx] = rot;
                     StartMoveTo(character, MoveTarget.Dock, idx, world);
                 }
             }
@@ -223,79 +237,47 @@ namespace Game.Runtime.Movement
             for (int y = 0; y < tileService.MapHeight; y++)
             {
                 for (int x = 0; x < tileService.MapWidth; x++)
-                {
                     if (tileService.IsTile(new Vector2Int(x, y))) { front = y; break; }
-                }
             }
             return front;
         }
 
-        bool HasPathToFrontRow(Vector2Int start)
+        bool CanReachFrontRow(Vector2Int start)
         {
-            return TryFindPathToFrontRow(start, out _);
-        }
-
-        bool TryFindPathToFrontRow(Vector2Int start, out List<Vector2Int> path)
-        {
-            path = null;
             if (tileService == null || tileService.Map == null) return false;
-            int frontY = GetFrontRowY();
-            if (frontY < 0) return false;
-
-            var q = new Queue<Vector2Int>();
-            var prev = new Dictionary<Vector2Int, Vector2Int>();
-            var visited = new HashSet<Vector2Int>();
+            int frontY = GetFrontRowY(); if (frontY < 0) return false;
 
             bool Walkable(Vector2Int c) =>
                 tileService.InBounds(c) &&
                 tileService.IsTile(c) &&
                 (!tileService.IsCellOccupied(c) || c == start);
 
-            q.Enqueue(start);
-            visited.Add(start);
+            return Pathfinder.HasPath(
+                start,
+                c => c.y == frontY && Walkable(c),
+                Pathfinder.Neighbors4,
+                Walkable
+            );
+        }
 
-            Vector2Int? target = null;
+        bool TryBuildPathToFrontRow(Vector2Int start, out List<Vector2Int> path)
+        {
+            path = null;
+            if (tileService == null || tileService.Map == null) return false;
+            int frontY = GetFrontRowY(); if (frontY < 0) return false;
 
-            while (q.Count > 0)
-            {
-                var cur = q.Dequeue();
+            bool Walkable(Vector2Int c) =>
+                tileService.InBounds(c) &&
+                tileService.IsTile(c) &&
+                (!tileService.IsCellOccupied(c) || c == start);
 
-                if (cur.y == frontY && Walkable(cur))
-                {
-                    target = cur;
-                    break;
-                }
-
-                var nb = new[]
-                {
-                    new Vector2Int(cur.x+1, cur.y),
-                    new Vector2Int(cur.x-1, cur.y),
-                    new Vector2Int(cur.x,   cur.y+1),
-                    new Vector2Int(cur.x,   cur.y-1),
-                };
-
-                foreach (var n in nb)
-                {
-                    if (!Walkable(n) || visited.Contains(n)) continue;
-                    visited.Add(n);
-                    prev[n] = cur;
-                    q.Enqueue(n);
-                }
-            }
-
-            if (!target.HasValue) return false;
-
-            var list = new List<Vector2Int>();
-            var t = target.Value;
-            list.Add(t);
-            while (prev.TryGetValue(t, out var p))
-            {
-                list.Add(p);
-                t = p;
-            }
-            list.Reverse();
-            path = list;
-            return path.Count > 0;
+            return Pathfinder.TryBFS(
+                start,
+                c => c.y == frontY && Walkable(c),
+                Pathfinder.Neighbors4,
+                Walkable,
+                out path
+            );
         }
 
         IEnumerator MoveRoutine(CharacterController character, MoveJob job, Vector3 worldTarget)
@@ -309,8 +291,7 @@ namespace Game.Runtime.Movement
 
             var start = character.CurrentCell;
 
-            List<Vector2Int> path = null;
-            if (!TryFindPathToFrontRow(start, out path)) { Abort(character); yield break; }
+            if (!TryBuildPathToFrontRow(start, out var path)) { Abort(character); yield break; }
 
             if (path != null && path.Count > 1)
             {
@@ -353,20 +334,17 @@ namespace Game.Runtime.Movement
             if (tileService == null || tileService.Map == null) { Abort(character); yield break; }
             tileService.SetOccupant(character.CurrentCell, null);
 
-            var posStart = character.transform.position;
             var posEnd = worldTarget;
-            float duration = Mathf.Max(0.01f, Vector3.Distance(posStart, posEnd) / moveSpeed);
-            float elapsed = 0f;
+            var epsSq = dockSnapDistance * dockSnapDistance;
 
-            while (elapsed < duration)
+            while (true)
             {
-                elapsed += Time.deltaTime;
-                var t = Mathf.Clamp01(elapsed / duration);
-                var newPos = Vector3.Lerp(posStart, posEnd, t);
-                character.transform.position = newPos;
+                var cur = character.transform.position;
+                var step = moveSpeed * Time.deltaTime;
+                var next = Vector3.MoveTowards(cur, posEnd, step);
+                character.transform.position = next;
 
-                var vel = (posEnd - posStart);
-                vel.y = 0f;
+                var vel = next - cur; vel.y = 0f;
                 if (vel.sqrMagnitude > 0.0001f)
                 {
                     var targetRot = Quaternion.LookRotation(vel.normalized, Vector3.up);
@@ -383,6 +361,8 @@ namespace Game.Runtime.Movement
                         {
                             if (job.DockIndex >= 0 && environment != null && environment.Dock != null)
                             {
+                                dockedByIndex.Remove(job.DockIndex);
+                                dockRotByIndex.Remove(job.DockIndex);
                                 environment.Dock.FreeSpot(job.DockIndex);
                                 job.DockIndex = -1;
                             }
@@ -390,29 +370,30 @@ namespace Game.Runtime.Movement
                             assignedPassengers.Add(character);
                             job.Target = MoveTarget.Bus;
 
-                            posStart = character.transform.position;
                             posEnd = bus.DoorWorld;
-                            duration = Mathf.Max(0.01f, Vector3.Distance(posStart, posEnd) / moveSpeed);
-                            elapsed = 0f;
                         }
                     }
                 }
 
                 if (job.Target == MoveTarget.Dock)
                 {
-                    var remaining = Vector3.Distance(character.transform.position, posEnd);
-                    if (remaining <= dockSnapDistance)
+                    var a = next; a.y = 0f;
+                    var b = posEnd; b.y = 0f;
+                    if ((a - b).sqrMagnitude <= epsSq)
                     {
-                        character.transform.position = posEnd;
-                        character.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
-                        job.IsDocked = true;
-                        character.IsMoving = false;
-                        runningCoroutines.Remove(character);
+                        SnapToDock(character, job, posEnd);
                         yield break;
                     }
                 }
 
+                if (next == posEnd) break;
                 yield return null;
+            }
+
+            if (job.Target == MoveTarget.Dock)
+            {
+                SnapToDock(character, job, posEnd);
+                yield break;
             }
 
             var boarded = false;
@@ -432,8 +413,9 @@ namespace Game.Runtime.Movement
                 else
                 {
                     if (environment != null && environment.Dock != null &&
-                        environment.Dock.TryReserveSpot(character.ColorType, out var idx, out var world))
+                        environment.Dock.TryReserveSpot(character.ColorType, out var idx, out var world, out var rot))
                     {
+                        dockRotByIndex[idx] = rot;
                         StartMoveTo(character, MoveTarget.Dock, idx, world);
                         runningCoroutines.Remove(character);
                         yield break;
@@ -449,6 +431,23 @@ namespace Game.Runtime.Movement
 
             runningCoroutines.Remove(character);
             character.IsMoving = false;
+        }
+
+        void SnapToDock(CharacterController character, MoveJob job, Vector3 posEnd)
+        {
+            posEnd.y = character.transform.position.y;
+            var rot = Quaternion.Euler(0f, 0f, 0f);
+            if (job.DockIndex >= 0 && dockRotByIndex.TryGetValue(job.DockIndex, out var r)) rot = r;
+
+            character.transform.SetPositionAndRotation(posEnd, rot);
+            job.IsDocked = true;
+            character.IsMoving = false;
+            character.PlayIdle();
+
+            if (job.DockIndex >= 0)
+                dockedByIndex[job.DockIndex] = character;
+
+            runningCoroutines.Remove(character);
         }
 
         void Abort(CharacterController c)
