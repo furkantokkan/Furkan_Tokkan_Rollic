@@ -17,6 +17,17 @@ namespace Core.Initialize
 #else
             eventSystem.gameObject.GetOrSetComponent<StandaloneInputModule>();
 #endif
+            var storage = new FileStorageProvider("save"); 
+
+            SaveManager.Init(
+                storageProvider: storage,
+                autoSaveSeconds: 15f,
+                clearSave: false,        
+                overrideTime: -1f,      
+                useThreads: true,
+                enableDebug: false
+            );
+
         }
     }
 }

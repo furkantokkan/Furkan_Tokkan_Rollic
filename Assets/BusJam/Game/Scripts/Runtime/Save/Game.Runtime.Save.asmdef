@@ -1,0 +1,17 @@
+{
+    "name": "Game.Runtime.Save",
+    "rootNamespace": "Game.Runtime.Save",
+    "references": [
+        "GUID:74958a280725cdc4fa6a77658fd33523",
+        "GUID:633ffa5ad72fd424598e8d895397c108"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

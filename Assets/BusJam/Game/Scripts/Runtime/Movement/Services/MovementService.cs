@@ -23,9 +23,9 @@ namespace Game.Runtime.Movement
         EnvironmentController environment;
         BusService busService;
 
-        readonly Dictionary<CharacterController, Coroutine> runningCoroutines = new Dictionary<CharacterController, Coroutine>();
-        readonly Dictionary<CharacterController, MoveJob> jobs = new Dictionary<CharacterController, MoveJob>();
-        readonly HashSet<CharacterController> assignedPassengers = new HashSet<CharacterController>();
+        readonly Dictionary<CharacterController, Coroutine> runningCoroutines = new();
+        readonly Dictionary<CharacterController, MoveJob> jobs = new();
+        readonly HashSet<CharacterController> assignedPassengers = new();
 
         void Awake()
         {
@@ -82,9 +82,10 @@ namespace Game.Runtime.Movement
 
             if (!IsClickable(character)) return;
 
-            if (!CanLeaveColumn(character))
+            // Kolon serbest mi? yerine, ön sıraya 4-yönlü bir yol var mı kontrol edelim.
+            if (!HasPathToFrontRow(character.CurrentCell))
             {
-                DebugManager.Log("[Movement] Blocked in column", DebugManager.MessageType.Log, character);
+                DebugManager.Log("[Movement] No path to front row", DebugManager.MessageType.Log, character);
                 return;
             }
 
@@ -139,8 +140,6 @@ namespace Game.Runtime.Movement
         void OnBusFilledOrDeparted()
         {
             if (assignedPassengers.Count == 0) return;
-            var bus = busService != null ? busService.CurrentCollectBus : null;
-
             var leftovers = new List<CharacterController>(assignedPassengers);
             assignedPassengers.Clear();
 
@@ -169,29 +168,96 @@ namespace Game.Runtime.Movement
             runningCoroutines[character] = StartCoroutine(MoveRoutine(character, job, world));
         }
 
-        Vector2Int GetFrontCellForColumn(int x)
+        // === NEW: Ön sıraya 4-yönlü BFS ===
+        int GetFrontRowY()
         {
-            for (int y = _tileService.MapHeight - 1; y >= 0; y--)
+            // TileService FrontRowY varsa kullan
+            if (_tileService != null && _tileService.FrontRowY >= 0)
+                return _tileService.FrontRowY;
+
+            // Fallback: sahadaki en öndeki (y büyük) tile satırı
+            int front = -1;
+            for (int y = 0; y < _tileService.MapHeight; y++)
             {
-                var c = new Vector2Int(x, y);
-                if (_tileService.IsTile(c)) return c;
+                for (int x = 0; x < _tileService.MapWidth; x++)
+                {
+                    if (_tileService.IsTile(new Vector2Int(x, y))) { front = y; break; }
+                }
             }
-            return new Vector2Int(x, 0);
+            return front;
         }
 
-        bool CanLeaveColumn(CharacterController character)
+        bool HasPathToFrontRow(Vector2Int start)
         {
-            var c = character.CurrentCell;
-            var front = GetFrontCellForColumn(c.x);
-            if (c.y >= front.y) return true;
+            return TryFindPathToFrontRow(start, out _);
+        }
 
-            for (int y = c.y + 1; y <= front.y; y++)
+        bool TryFindPathToFrontRow(Vector2Int start, out List<Vector2Int> path)
+        {
+            path = null;
+            int frontY = GetFrontRowY();
+            if (frontY < 0) return false;
+
+            var w = _tileService.MapWidth;
+            var h = _tileService.MapHeight;
+
+            var q = new Queue<Vector2Int>();
+            var prev = new Dictionary<Vector2Int, Vector2Int>();
+            var visited = new HashSet<Vector2Int>();
+
+            bool Walkable(Vector2Int c) =>
+                _tileService.InBounds(c) &&
+                _tileService.IsTile(c) &&
+                (!_tileService.IsCellOccupied(c) || c == start);
+
+            q.Enqueue(start);
+            visited.Add(start);
+
+            Vector2Int? target = null;
+
+            while (q.Count > 0)
             {
-                var test = new Vector2Int(c.x, y);
-                if (!_tileService.IsTile(test)) return false;
-                if (_tileService.IsCellOccupied(test)) return false;
+                var cur = q.Dequeue();
+
+                // Ön sıraya vardık mı?
+                if (cur.y == frontY && Walkable(cur))
+                {
+                    target = cur;
+                    break;
+                }
+
+                // 4 yön
+                var nb = new[]
+                {
+                    new Vector2Int(cur.x+1, cur.y),
+                    new Vector2Int(cur.x-1, cur.y),
+                    new Vector2Int(cur.x,   cur.y+1),
+                    new Vector2Int(cur.x,   cur.y-1),
+                };
+
+                foreach (var n in nb)
+                {
+                    if (!Walkable(n) || visited.Contains(n)) continue;
+                    visited.Add(n);
+                    prev[n] = cur;
+                    q.Enqueue(n);
+                }
             }
-            return true;
+
+            if (!target.HasValue) return false;
+
+            // path rekonstrüksiyonu
+            var list = new List<Vector2Int>();
+            var t = target.Value;
+            list.Add(t);
+            while (prev.TryGetValue(t, out var p))
+            {
+                list.Add(p);
+                t = p;
+            }
+            list.Reverse();
+            path = list;
+            return path.Count > 0;
         }
 
         IEnumerator MoveRoutine(CharacterController character, MoveJob job, Vector3 worldTarget)
@@ -199,19 +265,21 @@ namespace Game.Runtime.Movement
             character.IsMoving = true;
             character.PlayRun();
 
-            var front = GetFrontCellForColumn(character.CurrentCell.x);
             var start = character.CurrentCell;
 
+            // Ön sıraya gidecek path’i bul
             List<Vector2Int> path = null;
-            if (start != front)
+            if (!TryFindPathToFrontRow(start, out path))
             {
-                bool Walkable(Vector2Int c) =>
-                    _tileService.InBounds(c) && _tileService.IsTile(c) && (!_tileService.IsCellOccupied(c) || c == start);
-
-                HashSet<Vector2Int> explored;
-                Pathfinder.BFS(start, front, _tileService.MapWidth, _tileService.MapHeight, Walkable, out path, out explored);
+                // Yol yok: hareket iptal
+                character.IsMoving = false;
+                character.PlayIdle();
+                jobs.Remove(character);
+                runningCoroutines.Remove(character);
+                yield break;
             }
 
+            // Hücreden hücreye ilerle
             if (path != null && path.Count > 1)
             {
                 for (int i = 1; i < path.Count; i++)
@@ -245,6 +313,7 @@ namespace Game.Runtime.Movement
                 }
             }
 
+            // Artık grid dışına hareket (dock/bus)
             _tileService.SetOccupant(character.CurrentCell, null);
 
             var posStart = character.transform.position;
