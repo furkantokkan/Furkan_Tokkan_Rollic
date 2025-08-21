@@ -1,8 +1,5 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
-using Core.Extensions;
-using Game.Runtime.Actor;
 using Game.Runtime.Gameplay;
 
 namespace Game.Runtime.Level
@@ -22,29 +19,6 @@ namespace Game.Runtime.Level
         public LevelGeneratorInformation[] GeneratorInformation => generatorInformation;
         public BusType[] BusOrder => busOrder;
 
-        [ContextMenu("Generate/Fill Tiles Only")]
-        void FillTilesOnly()
-        {
-            var list = new List<LevelGeneratorInformation>(width * height);
-            ForEachCell((x, y) =>
-                list.Add(new LevelGeneratorInformation(GridType.Tile, new GridPosition(x, y), CharacterStatusType.None)));
-            generatorInformation = list.ToArray();
-            MarkDirty();
-        }
-
-        [ContextMenu("Generate/Clear")]
-        void ClearGenerator()
-        {
-            generatorInformation = Array.Empty<LevelGeneratorInformation>();
-            MarkDirty();
-        }
-
-        void ForEachCell(Action<int, int> act)
-        {
-            for (int x = 0; x < width; x++)
-                for (int y = 0; y < height; y++)
-                    act(x, y);
-        }
 
 #if UNITY_EDITOR
         void MarkDirty()
@@ -56,7 +30,7 @@ namespace Game.Runtime.Level
         {
             this.width = width;
             this.height = height;
-            this.timeLimit = timeLimit;            
+            this.timeLimit = timeLimit;
             this.generatorInformation = generator ?? Array.Empty<LevelGeneratorInformation>();
             UnityEditor.EditorUtility.SetDirty(this);
             UnityEditor.AssetDatabase.SaveAssets();

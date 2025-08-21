@@ -1,5 +1,4 @@
 using Core.Runtime.Utilities;
-using Core.ServiceLocator;
 using Game.Runtime.EnviromentSystem;
 using Game.Runtime.Gameplay;
 using System.Collections.Generic;
@@ -8,10 +7,11 @@ using UnityEngine;
 
 namespace Game.Runtime.Level
 {
-    public class LevelService : MonoBehaviour
+    public sealed class LevelService : MonoBehaviour
     {
-        [Header("Production")]
+        [Header("References")]
         [SerializeField] private LevelDatabase database;
+        [SerializeField] private TileData tileData;
         [SerializeField] private EnvironmentSkinsDatabase environmentSkinsDatabase;
 
         [Header("Debug")]
@@ -22,36 +22,32 @@ namespace Game.Runtime.Level
         private EnvironmentController env;
 
 #if UNITY_EDITOR
-        public LevelData DebugLevelData
-        {
-            get => debugLevelData;
-            set => debugLevelData = value;
-        }
-
-        public bool AutoLoadDebugOnStart
-        {
-            get => autoLoadDebugOnStart;
-            set => autoLoadDebugOnStart = value;
-        }
+        public LevelData DebugLevelData { get => debugLevelData; set => debugLevelData = value; }
+        public bool AutoLoadDebugOnStart { get => autoLoadDebugOnStart; set => autoLoadDebugOnStart = value; }
 #endif
 
-        void Awake()
+        private void Awake()
         {
+            tileController = GetComponentInChildren<TileController>(); 
+            if (tileController && database && tileData)
+                tileController.Initialize(database, tileData);
+
             SpawnEnvironment();
         }
-
-        void Start()
+        private void Start()
         {
 #if UNITY_EDITOR
             if (autoLoadDebugOnStart && debugLevelData != null)
                 LoadFromLevelData(debugLevelData);
 #endif
         }
-        void SpawnEnvironment()
+
+        private void SpawnEnvironment()
         {
             if (environmentSkinsDatabase == null ||
                 environmentSkinsDatabase.environmentSkins == null ||
-                environmentSkinsDatabase.environmentSkins.Count == 0) return;
+                environmentSkinsDatabase.environmentSkins.Count == 0)
+                return;
 
             int environmentIndex = EnvironmentSkinsDatabase.DEFAULT_ENVIROMENT_INDEX;
             var skin = environmentSkinsDatabase.environmentSkins[environmentIndex];
@@ -59,17 +55,14 @@ namespace Game.Runtime.Level
 
             var go = Instantiate(skin.EnvironmentPrefab, Vector3.zero, Quaternion.identity);
             env = go.GetComponent<EnvironmentController>();
-
-            var sl = ServiceLocator.Instance;
-            if (sl != null && env != null)
-                sl.RegisterSceneService(typeof(EnvironmentController), env, env.gameObject.scene);
         }
+
         public void LoadFromLevelData(LevelData data)
         {
-            if (data == null) return;
+            if (!data || !tileController) return;
 
-            ResolveTileController();
-            if (tileController == null) return;
+            if (!tileController.IsInitialized && database && tileData)
+                tileController.Initialize(database, tileData);
 
             var grid = tileController.BuildGridFromLevelData(data);
             tileController.GenerateTileMap(grid);
@@ -79,19 +72,9 @@ namespace Game.Runtime.Level
 
         public void LoadLevelFromDatabaseIndex(int index)
         {
-            if (database == null) return;
+            if (!database) return;
             var data = database.GetLevel(index);
             LoadFromLevelData(data);
-        }
-        void ResolveTileController()
-        {
-            if (ServiceLocator.Instance != null)
-            {
-                var sl = ServiceLocator.Instance.GetService<TileController>(gameObject);
-                if (sl != null) { tileController = sl; return; }
-            }
-            var found = FindObjectOfType<TileController>(true);
-            if (found != null) tileController = found;
         }
     }
 }

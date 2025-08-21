@@ -4,7 +4,6 @@ using Core.Runtime.Utilities;
 using Core.ServiceLocator;
 using Game.Runtime.Actor;
 using Game.Runtime.Bus;
-using Game.Runtime.EnviromentSystem;
 using Game.Runtime.Extensions;
 using Game.Runtime.Gameplay;
 using Game.Runtime.Level;
