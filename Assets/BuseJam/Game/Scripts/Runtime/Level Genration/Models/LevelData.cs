@@ -61,6 +61,12 @@ namespace Game.Runtime.Level
             UnityEditor.EditorUtility.SetDirty(this);
             UnityEditor.AssetDatabase.SaveAssets();
         }
+        public void EditorSetBusOrder(BusType[] busOrder)
+        {
+            this.busOrder = busOrder ?? Array.Empty<BusType>();
+            UnityEditor.EditorUtility.SetDirty(this);
+            UnityEditor.AssetDatabase.SaveAssets();
+        }
         public void EditorClearGrid()
         {
             generatorInformation = Array.Empty<LevelGeneratorInformation>();
