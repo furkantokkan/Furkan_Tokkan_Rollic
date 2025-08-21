@@ -439,13 +439,10 @@ namespace Game.Editor.LevelEditor
             height = Mathf.Clamp(targetLevel.Height, 1, 10);
             timeLimit = targetLevel.TimeLimit;
 
-            // bus order
             busOrder.Clear();
             if (targetLevel.BusOrder != null) busOrder.AddRange(targetLevel.BusOrder);
 
-            // grid
             EnsureGridSize(width, height);
-            // reset to Empty and then fill from generator
             ForEachCell((x, y) => grid[x, y] = GridType.Empty);
 
             var gen = targetLevel.GeneratorInformation;
@@ -454,28 +451,39 @@ namespace Game.Editor.LevelEditor
                 foreach (var info in gen)
                 {
                     var p = info.GridPosition;
-                    if (p.X >= 0 && p.X < width && p.Y >= 0 && p.Y < height)
-                        grid[p.X, p.Y] = info.GridType;
+
+                    int yView = (height - 1) - p.Y;
+
+                    if (p.X >= 0 && p.X < width && yView >= 0 && yView < height)
+                        grid[p.X, yView] = info.GridType;
                 }
             }
 
             Repaint();
         }
 
+
         private void SaveAllToLevelData()
         {
             if (targetLevel == null || grid == null) return;
 
             var list = new List<LevelGeneratorInformation>(width * height);
-            ForEachCell((x, y) =>
+            ForEachCell((x, yView) =>
             {
-                var t = grid[x, y];
+                var t = grid[x, yView];
                 if (t == GridType.Empty) return;
-                list.Add(new LevelGeneratorInformation(t, new GridPosition(x, y), CharacterStatusType.None));
+
+                int yData = (height - 1) - yView;
+
+                list.Add(new LevelGeneratorInformation(
+                    t,
+                    new GridPosition(x, yData),
+                    CharacterStatusType.None));
             });
 
             targetLevel.EditorApply(width, height, timeLimit, list.ToArray());
         }
+
 
         private void SaveBusOrderToLevel()
         {
