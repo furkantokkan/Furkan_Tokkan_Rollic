@@ -1,0 +1,21 @@
+{
+    "name": "Game.Runtime.Managers",
+    "rootNamespace": "",
+    "references": [
+        "GUID:560b04d1a97f54a4e82edc0cbbb69285",
+        "GUID:633ffa5ad72fd424598e8d895397c108",
+        "GUID:6c100c0401c57de4bb74c4086e7f18a0",
+        "GUID:fbd149f007fc97f47accc96d6a36df31",
+        "GUID:38f597a96cc8e0640805fa98a7df69ed",
+        "GUID:154c73d5d4d35b545842e1356863c805"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

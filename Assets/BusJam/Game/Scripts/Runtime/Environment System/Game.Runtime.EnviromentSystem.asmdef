@@ -1,7 +1,7 @@
 {
     "name": "Game.Runtime.EnviromentSystem",
     "rootNamespace": "Game.Runtime.EnviromentSystem",
-    "references": ["GUID:633ffa5ad72fd424598e8d895397c108","GUID:74958a280725cdc4fa6a77658fd33523"],
+    "references": ["GUID:633ffa5ad72fd424598e8d895397c108","GUID:74958a280725cdc4fa6a77658fd33523","GUID:560b04d1a97f54a4e82edc0cbbb69285"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

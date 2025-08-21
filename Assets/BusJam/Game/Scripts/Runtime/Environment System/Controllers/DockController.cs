@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Game.Runtime.Gameplay;
 using Core.Runtime.Utilities;
+using UniRx;
 
 namespace Game.Runtime.EnviromentSystem
 {
@@ -40,6 +41,10 @@ namespace Game.Runtime.EnviromentSystem
                 index = i;
                 world = slots[i].position;
                 DebugManager.Log($"[Dock] Reserve idx:{i} color:{color}", DebugManager.MessageType.Log, slots[i]);
+
+                if (IsFull())
+                    MessageBroker.Default.Publish(new DockFullEvent());
+
                 return true;
             }
             return false;
@@ -66,7 +71,5 @@ namespace Game.Runtime.EnviromentSystem
                 if (occupied[i] && colors[i] == color)
                     yield return i;
         }
-
-        public Vector3 GetWorldPos(int index) => slots[index].position;
     }
 }
