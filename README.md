@@ -11,12 +11,12 @@ Bus Jam is a Unity case study built around three goals:
 ## Watch Full Demo
 
 <p align="center">
-  <a href="https://youtu.be/Vxmr_q9RvbY">
-    <img src="https://img.youtube.com/vi/Vxmr_q9RvbY/0.jpg" width="50%" />
+  <a href="https://youtube.com/shorts/nYoCnj8jdvU">
+    <img src="https://img.youtube.com/vi/nYoCnj8jdvU/0.jpg" width="50%" />
   </a>
 </p>
 
-Gameplay link: [YouTube](https://youtu.be/Vxmr_q9RvbY)
+Gameplay link: [YouTube](https://youtube.com/shorts/nYoCnj8jdvU)
 
 ---
 
@@ -28,26 +28,31 @@ Each level is fully data-driven. Grid dimensions, time limit, placed characters,
 
 ---
 
-## Tools, Packages, and Systems Used
+## Tools, Packages, Libraries, and Systems Used
 
-- `DOTween` for bus arrival, departure, and seating transitions.
-- `UniRx` for input, level flow, bus lifecycle, timer, and UI event orchestration.
-- `Odin Inspector` for debug actions and editor-side convenience.
-- `TextMesh Pro` for HUD, timer, and level labels.
-- `ScriptableObjects` for levels, environment skins, tile data, and grid object definitions.
-- `ComponentPool<T>` as a custom pooling layer for buses, ground tiles, borders, and spawnable objects.
-- `ServiceLocator` as a lightweight scene service registry.
-- `Pathfinder` for front-row reachability checks and movement path building.
-- `Color Atlas` for bus and passenger tinting plus clickable outlines.
+- `DOTween` for bus arrival, departure, seat alignment, and movement polish.
+- `UniRx` for gameplay events, timer flow, bus lifecycle, input handling, and UI subscriptions.
+- `UniRx.Toolkit` as the base layer behind the custom `ComponentPool<T>` implementation.
+- `Odin Inspector` for debug buttons, editor-side utilities, and faster iteration in development.
+- `TextMesh Pro` for HUD text, level labels, timer rendering, and result popup text.
+- `ScriptableObjects` for `LevelData`, `LevelDatabase`, environment skins, tile data, and placeable object definitions.
+- `ComponentPool<T>` as a reusable pooling layer for buses, ground tiles, edge pieces, and spawned characters.
+- `ServiceLocator` as a lightweight scene-level dependency registry.
+- `Pathfinder` for grid-based BFS path queries and front-row reachability checks.
+- `Color Atlas` for runtime recoloring and clickable outline feedback on buses and passengers.
 
 ### Why Each One Is There
 
-- `DOTween` keeps movement readable without turning bus transitions and boarding into coroutine-heavy animation code.
-- `UniRx` makes the project easy to split into focused systems that react to shared gameplay events.
-- `ScriptableObject` content keeps level iteration fast and avoids hardcoding board data.
-- `ComponentPool<T>` reduces repeated instantiate/destroy work when rebuilding boards and cycling buses.
+- `DOTween` keeps bus arrivals, departures, and seating transitions readable without turning the codebase into animation-heavy glue logic.
+- `UniRx` keeps bus, movement, level, and UI systems decoupled through message-driven flow.
+- `UniRx.Toolkit` provides a stable object pool base so the custom pool implementation stays small and reusable.
+- `Odin Inspector` speeds up development with inspector tooling and debug actions such as level stepping and save reset helpers.
+- `TextMesh Pro` gives stable mobile-friendly text rendering for the HUD and popup layer.
+- `ScriptableObject` content keeps the project editable from the editor and avoids hardcoding level layouts or object catalogs.
+- `ComponentPool<T>` reduces instantiate/destroy churn when levels are rebuilt or buses rotate through the lane.
+- `ServiceLocator` keeps scene systems easy to resolve without tightly coupling every runtime class together.
 - `Pathfinder` is central to the puzzle rules because only passengers that can reach the front row are valid moves.
-- `Color Atlas` keeps recoloring and outline feedback consistent across buses and characters.
+- `Color Atlas` keeps tinting and outline feedback consistent across all color variants.
 
 ---
 
@@ -86,6 +91,19 @@ Each level is fully data-driven. Grid dimensions, time limit, placed characters,
 
 ---
 
+## Optimization Techniques
+
+- Buses, floor tiles, perimeter corner pieces, and placeable objects are recycled through `ComponentPool<T>` instead of being re-instantiated every time a level is rebuilt or a bus leaves the scene.
+- `TileService` keeps grid occupancy in dictionaries keyed by cell, which makes walkability checks, occupant lookup, and move updates cheap and predictable.
+- The runtime keeps only three live buses active at once (`spawn`, `waiting`, `collecting`) while the rest of the sequence stays as lightweight data in the level asset.
+- Input reacts only on touch begin or mouse down, ignores UI hits first, and only then performs a world raycast, which avoids unnecessary interaction work.
+- Passenger reachability uses grid BFS with early exit to the front row and runs only when a click or bus promotion actually needs a path decision.
+- Timer UI refreshes on a configurable interval instead of rebuilding the label every frame.
+- Win, lose, restart, next level, and bus flow are coordinated through `MessageBroker` events so most systems stay idle until a meaningful gameplay transition happens.
+- Dock reservation and occupancy tracking prevent multiple characters from competing for the same spot and reduce correction work during chained moves.
+
+---
+
 ## Editor Workflow
 
 Level editor link: [YouTube](https://youtu.be/Vxmr_q9RvbY)
@@ -99,6 +117,14 @@ Level editor link: [YouTube](https://youtu.be/Vxmr_q9RvbY)
 - Reorder buses with arrows, remove them individually, or clear the list entirely.
 - Use `Fill Tiles` and `Clear All` for quick board setup.
 - The editor palette can read custom display colors from `LevelDatabase.PlaceableObjects`.
+
+---
+
+## In Game View
+
+<p align="center">
+  <img src="README_FILES/GamePlay.jpg" width="28%" />
+</p>
 
 ---
 
