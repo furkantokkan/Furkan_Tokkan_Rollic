@@ -20,100 +20,80 @@ MonoBehaviour:
     gridPosition:
       x: 1
       y: 7
-    characterStatusType: 0
   - gridType: 15
     gridPosition:
       x: 1
       y: 4
-    characterStatusType: 0
   - gridType: 1
     gridPosition:
       x: 1
       y: 3
-    characterStatusType: 0
   - gridType: 12
     gridPosition:
       x: 2
       y: 7
-    characterStatusType: 0
   - gridType: 12
     gridPosition:
       x: 2
       y: 6
-    characterStatusType: 0
   - gridType: 15
     gridPosition:
       x: 2
       y: 5
-    characterStatusType: 0
   - gridType: 15
     gridPosition:
       x: 2
       y: 4
-    characterStatusType: 0
   - gridType: 1
     gridPosition:
       x: 2
       y: 3
-    characterStatusType: 0
   - gridType: 14
     gridPosition:
       x: 3
       y: 7
-    characterStatusType: 0
   - gridType: 13
     gridPosition:
       x: 3
       y: 6
-    characterStatusType: 0
   - gridType: 13
     gridPosition:
       x: 3
       y: 5
-    characterStatusType: 0
   - gridType: 1
     gridPosition:
       x: 3
       y: 4
-    characterStatusType: 0
   - gridType: 14
     gridPosition:
       x: 4
       y: 7
-    characterStatusType: 0
   - gridType: 13
     gridPosition:
       x: 4
       y: 6
-    characterStatusType: 0
   - gridType: 1
     gridPosition:
       x: 4
       y: 5
-    characterStatusType: 0
   - gridType: 1
     gridPosition:
       x: 4
       y: 4
-    characterStatusType: 0
   - gridType: 1
     gridPosition:
       x: 4
       y: 3
-    characterStatusType: 0
   - gridType: 14
     gridPosition:
       x: 5
       y: 7
-    characterStatusType: 0
   - gridType: 1
     gridPosition:
       x: 5
       y: 4
-    characterStatusType: 0
   - gridType: 1
     gridPosition:
       x: 5
       y: 3
-    characterStatusType: 0
-  busOrder: 02000000050000000600000000000000
+  busOrder: 02000000060000000000000005000000

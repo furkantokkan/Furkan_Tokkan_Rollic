@@ -2,6 +2,7 @@
     "name": "Game.Runtime.Bus",
     "rootNamespace": "Game.Runtime.Bus",
     "references": [
+        "GUID:d13bd396e5277714d8ac94cc84bd3ccc",
         "GUID:44f0b6b39c573d743ab6e1aa77eb9805",
         "GUID:8ddbda857c3aee24c91ccaabe2e1c220",
         "GUID:ef6079ea044d2b847b1ecf6a41bece73",

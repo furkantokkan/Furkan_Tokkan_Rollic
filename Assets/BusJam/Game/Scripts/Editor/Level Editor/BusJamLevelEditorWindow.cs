@@ -205,6 +205,13 @@ namespace Game.Editor.LevelEditor
                         busOrder.Add(default);
                         SaveBusOrderToLevel();
                     }
+                    using (new EditorGUI.DisabledScope(grid == null))
+                    {
+                        if (GUILayout.Button("Auto", GUILayout.Width(100)))
+                        {
+                            AutoFillBusOrder();
+                        }
+                    }
                     using (new EditorGUI.DisabledScope(busOrder.Count == 0))
                     {
                         if (GUILayout.Button("Clear Buses", GUILayout.Width(100)))
@@ -648,6 +655,76 @@ namespace Game.Editor.LevelEditor
         {
             if (a < 0 || b < 0 || a >= list.Count || b >= list.Count) return;
             (list[a], list[b]) = (list[b], list[a]);
+        }
+
+        private void AutoFillBusOrder()
+        {
+            if (grid == null) return;
+
+            var orderedTypes = new List<BusType>();
+            var characterCounts = new Dictionary<BusType, int>();
+            int w = grid.GetLength(0);
+            int h = grid.GetLength(1);
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    if (!TryGetBusType(grid[x, y], out var busType))
+                        continue;
+
+                    if (!characterCounts.ContainsKey(busType))
+                    {
+                        characterCounts.Add(busType, 0);
+                        orderedTypes.Add(busType);
+                    }
+
+                    characterCounts[busType]++;
+                }
+            }
+
+            busOrder.Clear();
+            for (int i = 0; i < orderedTypes.Count; i++)
+            {
+                var busType = orderedTypes[i];
+                int busCount = Mathf.CeilToInt(characterCounts[busType] / 3f);
+                for (int busIndex = 0; busIndex < busCount; busIndex++)
+                    busOrder.Add(busType);
+            }
+
+            SaveBusOrderToLevel();
+            Repaint();
+        }
+
+        private static bool TryGetBusType(GridType gridType, out BusType busType)
+        {
+            switch (gridType)
+            {
+                case GridType.Blue:
+                    busType = BusType.Blue;
+                    return true;
+                case GridType.Green:
+                    busType = BusType.Green;
+                    return true;
+                case GridType.Pink:
+                    busType = BusType.Pink;
+                    return true;
+                case GridType.Purple:
+                    busType = BusType.Purple;
+                    return true;
+                case GridType.Red:
+                    busType = BusType.Red;
+                    return true;
+                case GridType.Teal:
+                    busType = BusType.Teal;
+                    return true;
+                case GridType.Yellow:
+                    busType = BusType.Yellow;
+                    return true;
+                default:
+                    busType = default;
+                    return false;
+            }
         }
     }
 }

@@ -146,6 +146,8 @@ MonoBehaviour:
   - {fileID: 6435363616071964006}
   moveDuration: 1.2
   seatTweenTime: 0.35
+  seatedLocalEuler: {x: 0.1, y: 90, z: 0}
+  seatedLocalXOffset: 0.1
 --- !u!114 &8616828697133431057
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -159,9 +161,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   baseColor: 0
-  targetRenderer: {fileID: 7581102901557091483}
-  currentColorInfo: 
+  legacyTargetRenderer: {fileID: 0}
+  renderers:
+  - {fileID: 7581102901557091483}
+  currentColorInfo: Color:1 Tone:13 Outline:False Renderers:1
+  controlledRendererCount: 1
+  colorIndexOverride: -1
+  toneIndexOverride: -1
   enableOutline: 0
+  outlineWidthOverride: -1
 --- !u!1 &1468291130203205507
 GameObject:
   m_ObjectHideFlags: 0
@@ -438,7 +446,7 @@ Transform:
   m_GameObject: {fileID: 3288239941218423339}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -1, z: -0, w: 0.0000029504295}
-  m_LocalPosition: {x: 0.7324946, y: 2.032, z: 0.08222139}
+  m_LocalPosition: {x: 0.77, y: 2.032, z: 0.08222139}
   m_LocalScale: {x: 0.82322, y: 0.82322, z: 0.82322}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -853,7 +861,7 @@ Transform:
   m_GameObject: {fileID: 6379903583646444839}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -1, z: -0, w: 0.0000029504295}
-  m_LocalPosition: {x: 0.082494974, y: 2.032, z: 0.08222139}
+  m_LocalPosition: {x: 0.11, y: 2.032, z: 0.08222139}
   m_LocalScale: {x: 0.82322, y: 0.82322, z: 0.82322}
   m_ConstrainProportionsScale: 0
   m_Children: []

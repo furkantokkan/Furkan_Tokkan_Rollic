@@ -26,6 +26,9 @@ namespace Game.Runtime.Movement
         readonly Dictionary<CharacterController, Coroutine> running = new();
         readonly Dictionary<CharacterController, MoveJob> jobs = new();
         readonly HashSet<CharacterController> reservedForBus = new();
+        readonly HashSet<CharacterController> outlinedCharacters = new();
+        readonly HashSet<CharacterController> outlineBuffer = new();
+        readonly HashSet<CharacterController> persistentOutlinedCharacters = new();
 
         readonly Dictionary<int, CharacterController> dockedByIndex = new();
         readonly Dictionary<int, Quaternion> dockRotByIndex = new();
@@ -37,6 +40,7 @@ namespace Game.Runtime.Movement
             ResolveServices();
             SubscribeInputAndBus();
             SubscribeResets();
+            SubscribeOutlineRefresh();
         }
 
         void OnDisable()
@@ -71,6 +75,13 @@ namespace Game.Runtime.Movement
             ).Subscribe(_ => HardReset()).AddTo(cd);
         }
 
+        void SubscribeOutlineRefresh()
+        {
+            Observable.EveryUpdate()
+                .Subscribe(_ => RefreshClickableOutlines())
+                .AddTo(cd);
+        }
+
         void HardReset()
         {
             foreach (var kv in running) if (kv.Value != null) StopCoroutine(kv.Value);
@@ -80,6 +91,7 @@ namespace Game.Runtime.Movement
             reservedForBus.Clear();
             dockedByIndex.Clear();
             dockRotByIndex.Clear();
+            ClearAllOutlines();
             if (env?.Dock != null) env.Dock.ResetAll();
         }
 
@@ -94,6 +106,15 @@ namespace Game.Runtime.Movement
         {
             if (ch == null || ch.IsMoving) return false;
             return !(jobs.TryGetValue(ch, out var j) && j.Target == MoveTarget.Dock);
+        }
+
+        bool CanBeClicked(CharacterController ch)
+        {
+            if (ch == null || tileService?.Map == null || env?.Dock == null) return false;
+            if (!IsClickable(ch)) return false;
+            if (!CanReachFrontRow(ch.CurrentCell)) return false;
+            if (CanReserveSeat(ch)) return true;
+            return env.Dock.HasAvailableSpot();
         }
 
         int FrontRowY()
@@ -144,6 +165,8 @@ namespace Game.Runtime.Movement
         void StartMove(CharacterController ch, MoveTarget target, int dockIndex, Vector3 world)
         {
             if (ch == null) return;
+            persistentOutlinedCharacters.Add(ch);
+            ch.SetOutline(true);
             if (running.TryGetValue(ch, out var co) && co != null) StopCoroutine(co);
             running.Remove(ch);
             if (!jobs.TryGetValue(ch, out var job)) jobs[ch] = job = new MoveJob();
@@ -174,8 +197,7 @@ namespace Game.Runtime.Movement
         void OnClicked(CharacterController ch)
         {
             if (ch == null || tileService?.Map == null || env?.Dock == null) { ResolveServices(); if (tileService?.Map == null || env?.Dock == null) return; }
-            if (!IsClickable(ch)) return;
-            if (!CanReachFrontRow(ch.CurrentCell)) return;
+            if (!CanBeClicked(ch)) return;
 
             if (CanReserveSeat(ch))
             {
@@ -266,6 +288,8 @@ namespace Game.Runtime.Movement
                     running.Remove(ch);
                     yield break;
                 }
+                persistentOutlinedCharacters.Remove(ch);
+                ch.SetOutline(false);
                 ch.PlayIdle();
                 jobs.Remove(ch);
             }
@@ -362,6 +386,8 @@ namespace Game.Runtime.Movement
             ch.transform.SetPositionAndRotation(posEnd, rot);
             job.IsDocked = true;
             ch.IsMoving = false;
+            persistentOutlinedCharacters.Add(ch);
+            ch.SetOutline(true);
             ch.PlayIdle();
             if (job.DockIndex >= 0) dockedByIndex[job.DockIndex] = ch;
             running.Remove(ch);
@@ -370,8 +396,74 @@ namespace Game.Runtime.Movement
         void Abort(CharacterController ch)
         {
             SafeIdle(ch);
+            persistentOutlinedCharacters.Remove(ch);
+            if (ch != null) ch.SetOutline(false);
             jobs.Remove(ch);
             running.Remove(ch);
+        }
+
+        void RefreshClickableOutlines()
+        {
+            outlineBuffer.Clear();
+            if (tileService?.Map == null)
+            {
+                ClearClickableOutlines();
+                return;
+            }
+
+            foreach (var ch in tileService.Occupants)
+            {
+                if (ch == null) continue;
+
+                bool shouldOutline = CanBeClicked(ch);
+                if (!shouldOutline) continue;
+
+                ch.SetOutline(true);
+                outlineBuffer.Add(ch);
+            }
+
+            foreach (var ch in persistentOutlinedCharacters)
+            {
+                if (ch == null) continue;
+                ch.SetOutline(true);
+                outlineBuffer.Add(ch);
+            }
+
+            foreach (var ch in outlinedCharacters)
+            {
+                if (ch == null) continue;
+                if (outlineBuffer.Contains(ch)) continue;
+                ch.SetOutline(false);
+            }
+
+            outlinedCharacters.Clear();
+            foreach (var ch in outlineBuffer)
+                outlinedCharacters.Add(ch);
+        }
+
+        void ClearClickableOutlines()
+        {
+            foreach (var ch in outlinedCharacters)
+            {
+                if (ch == null) continue;
+                ch.SetOutline(false);
+            }
+
+            outlinedCharacters.Clear();
+            outlineBuffer.Clear();
+        }
+
+        void ClearAllOutlines()
+        {
+            ClearClickableOutlines();
+
+            foreach (var ch in persistentOutlinedCharacters)
+            {
+                if (ch == null) continue;
+                ch.SetOutline(false);
+            }
+
+            persistentOutlinedCharacters.Clear();
         }
     }
 }

@@ -1,3 +1,4 @@
+using Core.Pool;
 using Core.Runtime.ColorAtlas;
 using DG.Tweening;
 using Game.Runtime.Extensions;
@@ -8,15 +9,14 @@ using System.Collections.Generic;
 
 namespace Game.Runtime.Bus
 {
-    public class BusController : MonoBehaviour
+    public class BusController : MonoBehaviour, IPoolable
     {
         [SerializeField] Transform door;
         [SerializeField] Transform[] seats = new Transform[3];
         [SerializeField] float moveDuration = 1.2f;
         [SerializeField] float seatTweenTime = 0.35f;
-
-        [SerializeField] Vector3 seatLocalOffset = new Vector3(-0.3f, 0f, 0f);
-        [SerializeField] Vector3 seatLocalEuler = new Vector3(0f, -90f, 0f);
+        [SerializeField] Vector3 seatedLocalEuler = new Vector3(0.1f, 90f, 0f);
+        [SerializeField] float seatedLocalXOffset = 0.1f;
 
         public BusType BusType { get; private set; }
         public BusState State { get; private set; }
@@ -55,6 +55,8 @@ namespace Game.Runtime.Bus
             var seat = (seats != null && seatIndex < seats.Length) ? seats[seatIndex] : null;
             if (seat == null) return false;
 
+            GetSeatPose(seat, out var targetLocalPosition, out var targetLocalRotation);
+
             Filled++;
             boarded.Add(character);
 
@@ -62,19 +64,19 @@ namespace Game.Runtime.Bus
             if (col) col.enabled = false;
 
             character.IsMoving = true;
-
-            character.transform.SetParent(seat, false);
-            character.transform.localPosition = Vector3.zero;
-            character.transform.localRotation = Quaternion.identity;
+            character.transform.SetParent(transform, true);
+            DOTween.Kill(character.transform);
+            character.SetOutline(true);
+            character.PlaySit();
 
             var seq = DOTween.Sequence();
-            seq.Append(character.transform.DOLocalMove(seatLocalOffset, seatTweenTime).SetEase(Ease.OutSine));
-            seq.Join(character.transform.DOLocalRotate(seatLocalEuler, seatTweenTime));
+            seq.SetTarget(character.transform);
+            seq.Append(character.transform.DOLocalMove(targetLocalPosition, seatTweenTime).SetEase(Ease.OutSine));
+            seq.Join(character.transform.DOLocalRotateQuaternion(targetLocalRotation, seatTweenTime));
             seq.OnComplete(() =>
             {
-                character.transform.localPosition = seatLocalOffset;
-                character.transform.localRotation = Quaternion.Euler(seatLocalEuler);
-                character.PlaySit();
+                character.transform.localPosition = targetLocalPosition;
+                character.transform.localRotation = targetLocalRotation;
                 character.IsMoving = false;
             });
 
@@ -84,12 +86,29 @@ namespace Game.Runtime.Bus
             return true;
         }
 
+        void GetSeatPose(Transform seat, out Vector3 targetLocalPosition, out Quaternion targetLocalRotation)
+        {
+            targetLocalRotation = Quaternion.Euler(seatedLocalEuler);
+
+            if (seat.parent == transform)
+            {
+                targetLocalPosition = seat.localPosition;
+                targetLocalPosition.x += seatedLocalXOffset;
+                return;
+            }
+
+            targetLocalPosition = transform.InverseTransformPoint(seat.position);
+            targetLocalPosition.x += seatedLocalXOffset;
+        }
+
         public void ReleasePassengersToPool()
         {
             for (int i = 0; i < boarded.Count; i++)
             {
                 var c = boarded[i];
                 if (c == null) continue;
+                DOTween.Kill(c.transform);
+                c.SetOutline(false);
                 c.transform.SetParent(null, true);
                 c.gameObject.SetActive(false);
             }
@@ -102,6 +121,17 @@ namespace Game.Runtime.Bus
             boarded.Clear();
             SetState(BusState.Waiting);
             gameObject.SetActive(false);
+        }
+
+        public void OnSpawned()
+        {
+        }
+
+        public void OnDespawned()
+        {
+            DOTween.Kill(transform);
+            ReleasePassengersToPool();
+            ResetForPool();
         }
     }
 }

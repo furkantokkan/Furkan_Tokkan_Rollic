@@ -54,17 +54,7 @@ namespace Game.Runtime.Extensions
 
         public static int ToAtlasIndex(this BaseColor c)
         {
-            switch (c)
-            {
-                case BaseColor.Red: return 1;
-                case BaseColor.Pink: return 2;
-                case BaseColor.Purple: return 3;
-                case BaseColor.Blue: return 5;
-                case BaseColor.Cyan: return 6;
-                case BaseColor.Green: return 9;
-                case BaseColor.Yellow: return 11;
-                default: return 14; // Gray
-            }
+            return AtlasPaletteUtility.ResolveColorIndex(c);
         }
 
         public static int ToAtlasIndex(this GridType t) => t.ToBaseColor().ToAtlasIndex();

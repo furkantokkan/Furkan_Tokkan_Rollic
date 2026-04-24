@@ -201,40 +201,27 @@ namespace Game.Runtime.Level
             bool neighborEmpty = !IsValidGridPosition(nx, ny) || gridMap[nx, ny] == GridType.Empty;
             if (!neighborEmpty) return;
 
-            var t = cornerPool.Rent();
-            if (t == null) return;
-
-            t.SetParent(parent, false);
-            SetWorldScale(t, tileData.CornerWorldScale);
-
             Vector3 n = new(dx, 0f, dy);
             Vector3 tangent = new(-dy, 0f, dx);
-
-            t.localPosition = new Vector3(n.x * tileData.CornerOffsetUnit, tileData.CornerYOffset, n.z * tileData.CornerOffsetUnit);
             float yaw = Mathf.Atan2(tangent.x, tangent.z) * Mathf.Rad2Deg;
-            t.localRotation = Quaternion.Euler(0f, yaw, 0f);
-            t.gameObject.SetActive(true);
+            var localPosition = new Vector3(n.x * tileData.CornerOffsetUnit, tileData.CornerYOffset, n.z * tileData.CornerOffsetUnit);
+            var localRotation = Quaternion.Euler(0f, yaw, 0f);
+
+            var t = cornerPool.RentLocal(parent, localPosition, localRotation);
+            if (t == null) return;
+
+            SetWorldScale(t, tileData.CornerWorldScale);
             spawnedCorners.Add(t);
         }
 
         void ClearExisting()
         {
-            for (int i = spawnedCorners.Count - 1; i >= 0; i--)
-            {
-                var c = spawnedCorners[i];
-                if (c != null) { c.gameObject.SetActive(true); cornerPool?.Return(c); }
-                spawnedCorners.RemoveAt(i);
-            }
-            for (int i = spawnedGroundTiles.Count - 1; i >= 0; i--)
-            {
-                var t = spawnedGroundTiles[i];
-                if (t != null) { t.gameObject.SetActive(true); groundTilePool?.Return(t); }
-                spawnedGroundTiles.RemoveAt(i);
-            }
+            cornerPool?.ReturnAll(spawnedCorners);
+            groundTilePool?.ReturnAll(spawnedGroundTiles);
             for (int i = spawnedObjects.Count - 1; i >= 0; i--)
             {
                 var o = spawnedObjects[i];
-                if (o != null) { o.SetActive(true); ReturnObjectToPool(o); }
+                if (o != null) ReturnObjectToPool(o);
                 spawnedObjects.RemoveAt(i);
             }
             groundByCell.Clear();
@@ -268,12 +255,8 @@ namespace Game.Runtime.Level
         Transform SpawnGroundTileLocal(Vector3 localPosition)
         {
             if (groundTilePool == null) return null;
-            var t = groundTilePool.Rent();
+            var t = groundTilePool.RentLocal(transform, localPosition);
             if (t == null) return null;
-            t.SetParent(transform, false);
-            t.localPosition = localPosition;
-            t.localRotation = Quaternion.identity;
-            t.gameObject.SetActive(true);
             spawnedGroundTiles.Add(t);
             return t;
         }
@@ -282,13 +265,8 @@ namespace Game.Runtime.Level
         {
             if (!gridObjectLookup.TryGetValue(gridType, out var gridObject)) return;
 
-            var obj = gridObject.Spawn();
+            var obj = gridObject.Spawn(transform, localPosition);
             if (obj == null) return;
-
-            obj.transform.SetParent(transform, false);
-            obj.transform.localPosition = localPosition;
-            obj.transform.localRotation = Quaternion.identity;
-            obj.SetActive(true);
 
             var cc = obj.GetComponent<CharacterController>();
             if (cc != null)
@@ -332,6 +310,7 @@ namespace Game.Runtime.Level
         public bool InBounds(Vector2Int c) => c.x >= 0 && c.x < mapWidth && c.y >= 0 && c.y < mapHeight;
         public bool IsTile(Vector2Int c) => InBounds(c) && (gridMap[c.x, c.y] == GridType.Tile || validCharacterTypes.Contains(gridMap[c.x, c.y]));
         public bool IsCellOccupied(Vector2Int c) => occupantByCell.ContainsKey(c);
+        public IEnumerable<CharacterController> Occupants => occupantByCell.Values;
         public void SetOccupant(Vector2Int c, CharacterController cc) { if (cc == null) { occupantByCell.Remove(c); return; } occupantByCell[c] = cc; }
         public void MoveOccupant(Vector2Int from, Vector2Int to) { if (!occupantByCell.TryGetValue(from, out var cc)) return; occupantByCell.Remove(from); occupantByCell[to] = cc; }
 

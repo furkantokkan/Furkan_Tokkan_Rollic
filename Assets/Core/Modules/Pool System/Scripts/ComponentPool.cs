@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UniRx.Toolkit;
 
@@ -12,6 +13,50 @@ namespace Core.Pool
         {
             this.prefab = prefab;
             this.hierarchyParent = hierarchyParent;
+        }
+
+        public T RentWorld(Vector3 position, Quaternion rotation, Transform parent = null)
+        {
+            var instance = Rent();
+            var instanceTransform = instance.transform;
+
+            if (parent != null)
+                instanceTransform.SetParent(parent);
+
+            instanceTransform.SetPositionAndRotation(position, rotation);
+            return instance;
+        }
+
+        public T RentLocal(Transform parent, Vector3 localPosition, Quaternion localRotation)
+        {
+            var instance = Rent();
+            var instanceTransform = instance.transform;
+
+            if (parent != null)
+                instanceTransform.SetParent(parent, false);
+
+            instanceTransform.localPosition = localPosition;
+            instanceTransform.localRotation = localRotation;
+            return instance;
+        }
+
+        public T RentLocal(Transform parent, Vector3 localPosition)
+        {
+            return RentLocal(parent, localPosition, Quaternion.identity);
+        }
+
+        public void ReturnAll(IList<T> instances)
+        {
+            if (instances == null) return;
+
+            for (int i = instances.Count - 1; i >= 0; i--)
+            {
+                var instance = instances[i];
+                if (instance != null)
+                    Return(instance);
+
+                instances.RemoveAt(i);
+            }
         }
 
         protected override T CreateInstance()

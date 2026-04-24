@@ -87,6 +87,11 @@ namespace Game.Runtime.EnviromentSystem
             return true;
         }
 
+        public bool HasAvailableSpot()
+        {
+            return !IsFull();
+        }
+
         public IEnumerable<int> OccupiedIndicesWithColor(GridType color)
         {
             for (int i = 0; i < slots.Count; i++)

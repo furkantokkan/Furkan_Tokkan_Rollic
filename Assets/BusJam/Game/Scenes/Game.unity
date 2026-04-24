@@ -38,7 +38,6 @@ RenderSettings:
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 705507994}
-  m_IndirectSpecularColor: {r: 0.17628105, g: 0.22062814, b: 0.3029519, a: 1}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
@@ -1130,7 +1129,7 @@ MonoBehaviour:
   tileData: {fileID: 11400000, guid: d6fb5845aea94384aa11df1f20f8d15b, type: 2}
   environmentSkinsDatabase: {fileID: 11400000, guid: 833f4a4431ce8b74989d4b52f8f1be6d,
     type: 2}
-  debugLevelData: {fileID: 11400000, guid: 7d868aab23d700c47ae88f59b330b819, type: 2}
+  debugLevelData: {fileID: 11400000, guid: 913317d2b51a0cc408395cec60480910, type: 2}
   autoLoadDebugOnStart: 0
 --- !u!1 &1162457411
 GameObject:

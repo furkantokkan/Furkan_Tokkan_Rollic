@@ -37,6 +37,18 @@ namespace Game.Runtime.Level
             return t.gameObject;
         }
 
+        public GameObject Spawn(Transform parent, Vector3 localPosition, Quaternion localRotation)
+        {
+            var t = pool?.RentLocal(parent, localPosition, localRotation);
+            if (t == null) return null;
+            return t.gameObject;
+        }
+
+        public GameObject Spawn(Transform parent, Vector3 localPosition)
+        {
+            return Spawn(parent, localPosition, Quaternion.identity);
+        }
+
         public void Despawn(GameObject obj)
         {
             if (obj == null) return;

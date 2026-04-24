@@ -1,9 +1,9 @@
-﻿using Core.ServiceLocator;
+using Core.Pool;
+using Core.ServiceLocator;
 using DG.Tweening;
 using Game.Runtime.Extensions;
-using Game.Runtime.Level;
 using Game.Runtime.Gameplay;
-using System.Collections.Generic;
+using Game.Runtime.Level;
 using UniRx;
 using UnityEngine;
 
@@ -15,9 +15,9 @@ namespace Game.Runtime.Bus
         [SerializeField] Vector2Int boardingCell = new Vector2Int(0, 0);
         BusType[] busOrder;
 
-        readonly Queue<BusController> pool = new Queue<BusController>();
         readonly CompositeDisposable disposables = new CompositeDisposable();
 
+        ComponentPool<BusController> busPool;
         EnvironmentController env;
 
         BusController spawnBus, waitBus, collectBus;
@@ -89,6 +89,8 @@ namespace Game.Runtime.Bus
             if (busPrefab == null) return;
             if (busOrder == null || busOrder.Length == 0) return;
 
+            busPool ??= new ComponentPool<BusController>(busPrefab, transform);
+
             if (TryGetNextType(out var t1))
             {
                 collectBus = SpawnBus(t1, env.BusCollectPos);
@@ -121,7 +123,6 @@ namespace Game.Runtime.Bus
             var leaving = collectBus;
             leaving.MoveTo(env.BusExitPos).OnComplete(() =>
             {
-                leaving.ReleasePassengersToPool();
                 Despawn(leaving);
                 if (collectBus == leaving) collectBus = null;
                 departedCount++;
@@ -163,18 +164,15 @@ namespace Game.Runtime.Bus
 
         BusController SpawnBus(BusType type, Vector3 pos)
         {
-            var b = pool.Count > 0 ? pool.Dequeue() : Instantiate(busPrefab, transform);
-            b.gameObject.SetActive(true);
-            b.transform.SetPositionAndRotation(pos, Quaternion.identity);
-            b.Initialize(type);
-            return b;
+            var bus = busPool.RentWorld(pos, Quaternion.identity);
+            bus.Initialize(type);
+            return bus;
         }
 
-        void Despawn(BusController b)
+        void Despawn(BusController bus)
         {
-            if (b == null) return;
-            b.ResetForPool();
-            pool.Enqueue(b);
+            if (bus == null) return;
+            busPool?.Return(bus);
         }
 
         bool TryGetNextType(out BusType type)
@@ -212,13 +210,11 @@ namespace Game.Runtime.Bus
             departedCount = 0;
         }
 
-        void KillAndDespawn(ref BusController b)
+        void KillAndDespawn(ref BusController bus)
         {
-            if (b == null) return;
-            DOTween.Kill(b.transform);
-            b.ReleasePassengersToPool();
-            Despawn(b);
-            b = null;
+            if (bus == null) return;
+            Despawn(bus);
+            bus = null;
         }
 
         public bool TryBoard(Game.Runtime.Actor.CharacterController cc)

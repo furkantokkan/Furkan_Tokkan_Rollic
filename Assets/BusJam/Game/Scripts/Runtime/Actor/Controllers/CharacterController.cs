@@ -42,6 +42,13 @@ namespace Game.Runtime.Actor
             ColorType = gridType;
             if (atlas == null) return;
             atlas.SetColor(new AtlasColor(gridType.ToBaseColor(), ColorTone.Pastel));
+            atlas.SetOutline(false);
+        }
+
+        public void SetOutline(bool enabled)
+        {
+            if (atlas == null) return;
+            atlas.SetOutline(enabled);
         }
 
         public void PlayIdle()

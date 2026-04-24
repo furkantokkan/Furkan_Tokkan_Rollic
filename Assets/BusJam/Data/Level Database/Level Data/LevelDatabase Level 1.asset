@@ -12,38 +12,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f02f127195429a946b20aa3b7d6d331f, type: 3}
   m_Name: LevelDatabase Level 1
   m_EditorClassIdentifier: 
-  width: 8
-  height: 8
+  width: 10
+  height: 6
   timeLimit: 100
   generatorInformation:
-  - gridType: 1
-    gridPosition:
-      x: 2
-      y: 7
-    characterStatusType: 0
-  - gridType: 13
-    gridPosition:
-      x: 2
-      y: 6
-    characterStatusType: 0
-  - gridType: 1
-    gridPosition:
-      x: 3
-      y: 7
-    characterStatusType: 0
   - gridType: 13
     gridPosition:
       x: 3
-      y: 6
-    characterStatusType: 0
-  - gridType: 1
-    gridPosition:
-      x: 4
-      y: 7
-    characterStatusType: 0
+      y: 5
   - gridType: 13
     gridPosition:
       x: 4
-      y: 6
-    characterStatusType: 0
+      y: 5
+  - gridType: 13
+    gridPosition:
+      x: 5
+      y: 5
   busOrder: 00000000
