@@ -106,7 +106,13 @@ Each level is fully data-driven. Grid dimensions, time limit, placed characters,
 
 ## Editor Workflow
 
-Level editor link: [YouTube](https://youtu.be/Vxmr_q9RvbY)
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=Vxmr_q9RvbY">
+    <img src="https://img.youtube.com/vi/Vxmr_q9RvbY/0.jpg" width="50%" />
+  </a>
+</p>
+
+Level editor link: [YouTube](https://www.youtube.com/watch?v=Vxmr_q9RvbY)
 
 <p align="center">
   <img src="README_FILES/Screenshot_5.jpg" width="35%" />
